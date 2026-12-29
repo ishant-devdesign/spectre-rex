@@ -2,10 +2,11 @@
 
 import { useState, useTransition, type FormEvent } from "react";
 import { ArrowDown, ArrowUp, Plus, Save, Sparkles, X } from "lucide-react";
-import { PixelGlyph } from "@/components/cards/GameCard";
+import { CardArtwork, PixelGlyph } from "@/components/cards/GameCard";
+import { ImageField } from "@/components/admin/ImageField";
 import { useUnsavedChangesGuard } from "./useUnsavedChangesGuard";
 import { saveTeamRoster } from "@/app/(admin)/admin/settings/team/actions";
-import { MAX_TEAM_MEMBERS, STAT_KEYS, TEAM_TEXT_LIMITS, suggestTeamStats, validateTeamRoster, type TeamRosterEntry, type TeamFieldErrors, type TeamTextKey } from "@/lib/team-model";
+import { MAX_TEAM_MEMBERS, STAT_KEYS, TEAM_TEXT_LIMITS, TEAM_IMAGE_ALT_LIMIT, validTeamImageUrl, validateTeamImageFile, suggestTeamStats, validateTeamRoster, type TeamRosterEntry, type TeamFieldErrors, type TeamTextKey } from "@/lib/team-model";
 
 const inputClass = "w-full min-w-0 border border-paper/20 bg-white/[0.03] px-3 py-2.5 text-sm text-paper outline-none focus:border-spectre disabled:opacity-60";
 const buttonClass = "inline-flex items-center justify-center gap-2 border border-paper/25 px-3 py-2 text-xs text-paper/75 hover:border-spectre hover:text-spectre disabled:opacity-40";
@@ -19,9 +20,11 @@ export function TeamRosterForm({ initial, initialRevision }: { initial: TeamRost
   const [message, setMessage] = useState("");
   const [success, setSuccess] = useState(false);
   const [pending, startTransition] = useTransition();
+  const [uploadingIds, setUploadingIds] = useState<Set<string>>(new Set());
+  const uploading = uploadingIds.size > 0;
   const disabled = revision === null || pending;
   const changed = JSON.stringify(members) !== JSON.stringify(baseline);
-  useUnsavedChangesGuard(changed, pending);
+  useUnsavedChangesGuard(changed, pending, uploading);
 
   function change(id: string, patch: Partial<TeamRosterEntry>) {
     setMembers((previous) => previous.map((member) => member.id === id ? { ...member, ...patch } : member));
@@ -45,6 +48,7 @@ export function TeamRosterForm({ initial, initialRevision }: { initial: TeamRost
     setMembers((previous) => [...previous, {
       id: crypto.randomUUID(), name: "", role: "", initials: "", description: "", flavor: "",
       seed: Math.floor(Math.random() * 2147483648), stats: { DESIGN: 3, CODE: 3, DRAGON: 4 }, active: false,
+      imageUrl: null, imageAlt: null,
     }]);
     setMessage("");
     setSuccess(false);
@@ -57,7 +61,7 @@ export function TeamRosterForm({ initial, initialRevision }: { initial: TeamRost
   }
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (disabled || !changed) return;
+    if (disabled || uploading || !changed) return;
     const parsed = validateTeamRoster(members);
     if (!parsed.ok) {
       setErrors(parsed.errors);
@@ -102,7 +106,6 @@ export function TeamRosterForm({ initial, initialRevision }: { initial: TeamRost
   const activeCount = members.filter((member) => member.active).length;
   return (
     <form onSubmit={save} className="mt-8 space-y-6">
-      <p className="text-xs leading-relaxed text-paper/55">Edits are not saved automatically. Select Save team to apply them to the public roster.</p>
       <fieldset disabled={disabled} className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-none border border-paper/12 bg-white/[0.02] p-4">
           <p className="text-sm text-paper/65"><strong className="text-paper">{activeCount}</strong> visible · {members.length - activeCount} hidden · {members.length} total</p>
@@ -131,7 +134,7 @@ export function TeamRosterForm({ initial, initialRevision }: { initial: TeamRost
                     <input type="checkbox" checked={member.active} onChange={(event) => change(member.id, { active: event.target.checked })} className="accent-spectre" />
                     Visible on site
                   </label>
-                  {!existing && <button type="button" className={buttonClass} onClick={() => discardNew(member.id)}><X className="h-4 w-4" /> Discard new card</button>}
+                  {!existing && <button type="button" className={buttonClass} disabled={uploadingIds.has(member.id)} onClick={() => discardNew(member.id)}><X className="h-4 w-4" /> Discard new card</button>}
                 </div>
               </div>
               <div className="mt-5 grid gap-4 sm:grid-cols-2 border-t border-paper/10 pt-5">
@@ -143,10 +146,44 @@ export function TeamRosterForm({ initial, initialRevision }: { initial: TeamRost
                   <input id={`seed-${member.id}`} type="number" min={0} max={2147483647} step={1} value={Number.isFinite(member.seed) ? member.seed : ""} required className={inputClass} aria-invalid={Boolean(error.seed)}
                     onChange={(event) => change(member.id, { seed: event.target.valueAsNumber })} />
                   {error.seed && <p className="text-xs text-amber-300">{error.seed}</p>}
-                  <p className="text-xs text-paper/45">Controls the deterministic card artwork. No image upload needed.</p>
+                  <p className="text-xs text-paper/45">Controls the original deterministic artwork when a custom image is not selected or cannot load.</p>
                 </div>
                 {textField(member, "description", "Card description", true)}
                 {textField(member, "flavor", "Flavor text", true)}
+              </div>
+              <div className="mt-5 border-t border-paper/10 pt-5">
+                <label htmlFor={`team-image-${member.id}`} className={labelClass}>Optional card image</label>
+                <p className="mt-1 text-xs leading-relaxed text-paper/45">Upload a public JPG, PNG, WebP, AVIF or GIF (up to 10 MB) to replace the glyph. Use a 5:4 image for the best fit. The glyph returns when the image is cleared or cannot load. Files are public in the media library even for hidden cards.</p>
+                <div className="mt-3 grid items-start gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,220px)]">
+                  <div className="space-y-3">
+                    <ImageField value={member.imageUrl || ""} id={`team-image-${member.id}`} maxLength={2048}
+                      placeholder="Upload or paste a studio media image URL"
+                      rasterOnly validateFile={validateTeamImageFile} validateSource={validTeamImageUrl}
+                      disabled={disabled}
+                      onUploadState={(busy) => setUploadingIds((previous) => {
+                        const next = new Set(previous);
+                        if (busy) next.add(member.id); else next.delete(member.id);
+                        return next;
+                      })}
+                      onChange={(src) => change(member.id, { imageUrl: src || null, imageAlt: src === member.imageUrl ? member.imageAlt : null })}
+                    />
+                    {error.imageUrl && <p role="alert" className="text-xs text-amber-300">{error.imageUrl}</p>}
+                    {member.imageUrl && (
+                      <div className="space-y-2">
+                        <label htmlFor={`image-alt-${member.id}`} className={labelClass}>Image description (alt text)</label>
+                        <input id={`image-alt-${member.id}`} value={member.imageAlt || ""} maxLength={TEAM_IMAGE_ALT_LIMIT} required className={inputClass} aria-invalid={Boolean(error.imageAlt)} onChange={(event) => change(member.id, { imageAlt: event.target.value })} placeholder="Describe what the image shows" />
+                        {error.imageAlt && <p role="alert" className="text-xs text-amber-300">{error.imageAlt}</p>}
+                      </div>
+                    )}
+                    <p className="text-xs text-paper/45">Removing a card image only clears the reference; it does not delete the media file.</p>
+                  </div>
+                  <div>
+                    <p className="mb-2 font-pixel text-[10px] tracking-widest text-paper/55 uppercase">Artwork preview</p>
+                    <div className="group relative grid aspect-[10/8] place-items-center overflow-hidden border border-paper/10 bg-white/[0.035]">
+                      <CardArtwork key={member.imageUrl || "glyph"} index={member.initials} initials={member.initials} seed={Number.isInteger(member.seed) ? member.seed : 0} dark imageUrl={validTeamImageUrl(member.imageUrl) ? member.imageUrl : null} imageAlt={member.imageAlt || "Selected card image preview"} />
+                    </div>
+                  </div>
+                </div>
               </div>
               <div className="mt-5 border-t border-paper/10 pt-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -172,10 +209,10 @@ export function TeamRosterForm({ initial, initialRevision }: { initial: TeamRost
         })}
       </fieldset>
       <div className="flex flex-wrap items-center justify-between gap-4 border border-paper/12 bg-white/[0.02] p-4 md:p-5">
-        <p role="status" className={`text-sm ${message ? success ? "text-spectre" : "text-amber-300" : "text-paper/50"}`}>{message || (disabled && !pending ? "Saving is unavailable until storage is ready." : changed ? "Unsaved changes" : "All changes saved")}</p>
+        <p role="status" className={`text-sm ${message ? success ? "text-spectre" : "text-amber-300" : "text-paper/50"}`}>{message || (uploading ? "Waiting for image upload…" : disabled && !pending ? "Saving is unavailable until storage is ready." : changed ? "Unsaved changes" : "All changes saved")}</p>
         <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={disabled || !changed} onClick={() => { setMembers(baseline); setErrors({}); setMessage(""); setSuccess(false); }} className={buttonClass}>Discard edits</button>
-          <button type="submit" disabled={disabled || !changed} className="inline-flex items-center gap-2 bg-spectre px-4 py-3 font-pixel text-[10px] tracking-[0.18em] text-night uppercase hover:bg-paper disabled:opacity-40"><Save className="h-4 w-4" /> {pending ? "Saving…" : "Save team"}</button>
+          <button type="button" disabled={disabled || uploading || !changed} onClick={() => { setMembers(baseline); setErrors({}); setMessage(""); setSuccess(false); }} className={buttonClass}>Discard edits</button>
+          <button type="submit" disabled={disabled || uploading || !changed} className="inline-flex items-center gap-2 bg-spectre px-4 py-3 font-pixel text-[10px] tracking-[0.18em] text-night uppercase hover:bg-paper disabled:opacity-40"><Save className="h-4 w-4" /> {pending ? "Saving…" : "Save team"}</button>
         </div>
       </div>
     </form>

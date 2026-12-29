@@ -41,7 +41,8 @@ test("native guard attaches only while needed and cleans up on successful Save o
 test("settings and roster use the guard; settings navigation enters and leaves across documents", () => {
   const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
   assert.match(read("src/components/admin/SiteSettingsForm.tsx"), /useUnsavedChangesGuard\(changed, pending, uploading\)/);
-  assert.match(read("src/components/admin/TeamRosterForm.tsx"), /useUnsavedChangesGuard\(changed, pending\)/);
+  assert.match(read("src/components/admin/TeamRosterForm.tsx"), /useUnsavedChangesGuard\(changed, pending, uploading\)/);
+  assert.match(read("src/components/admin/TeamRosterForm.tsx"), /onUploadState=\{\(busy\) => setUploadingIds/);
   assert.match(read("src/components/admin/AdminHeader.tsx"), /current === "settings" \|\| tab\.key === "settings" \? AdminDocumentLink : Link/);
   assert.match(read("src/app/(admin)/admin/settings/page.tsx"), /<AdminDocumentLink href="\/admin\/settings\/team"/);
   assert.match(read("src/app/(admin)/admin/settings/team/page.tsx"), /<AdminDocumentLink href="\/admin\/settings"/);

@@ -73,3 +73,52 @@ test("migration seeds only when creating the table, uses stable IDs and locks cl
     assert.ok(sql.includes(member.flavor.replaceAll("'","''")));
   }
 });
+
+test("image override URL accepts only the configured public media raster upload", async () => {
+  const { validTeamImageUrl, validateTeamImageFile } = await import("../src/lib/team-model.ts");
+  const root = "https://twfoqaulrwruoniuvhmx.supabase.co/storage/v1/object/public/media/uploads/2026-12/";
+  for (const extension of ["jpg","jpeg","png","webp","avif","gif"])
+    assert.equal(validTeamImageUrl(root + "abc-portrait." + extension), true);
+  for (const invalid of [
+    root + "profile.svg", root + "profile.html", root + "profile.webp?token=private", root + "profile.webp#preview",
+    root + "../profile.webp", root + "%2e%2e/profile.webp", root + "profile%20image.webp",
+    root.replace("https:", "http:") + "profile.webp",
+    root.replace(".supabase.co", ".supabase.co.evil.example") + "profile.webp",
+    root.replace("public/media", "sign/media") + "profile.webp", root.replace("public/media", "public/other") + "profile.webp",
+    root.replace("https://", "https://user:pass@") + "profile.webp",
+    root.replace("https://", "https://user@") + "profile.webp",
+    "/assets/photo.webp", "data:image/png;base64,abc", "https://example.com/photo.webp",
+  ]) assert.equal(validTeamImageUrl(invalid), false, invalid);
+  assert.equal(validTeamImageUrl(root.replace("twfoqaulrwruoniuvhmx.supabase.co","newproject.supabase.co") + "profile.webp", "https://newproject.supabase.co"), true);
+  assert.equal(validateTeamImageFile({name:"my-image.JPG", type:"image/jpeg"}), null);
+  assert.ok(validateTeamImageFile({name:"image.svg", type:"image/svg+xml"}));
+  assert.ok(validateTeamImageFile({name:"image.html", type:"image/png"}));
+  assert.ok(validateTeamImageFile({name:"image.jpeg", type:"image/png"}));
+});
+
+test("image and alt must be a pair; invalid stored images fall back without exposing hidden profiles", () => {
+  const [a,b,c] = defaultTeamRoster();
+  const imageUrl = "https://twfoqaulrwruoniuvhmx.supabase.co/storage/v1/object/public/media/uploads/2026-12/abc-portrait.webp";
+  const override = {...a, imageUrl, imageAlt:"A studio portrait"};
+  assert.equal(validateTeamMember(override).ok, true);
+  assert.equal(validateTeamMember({...override, imageAlt:""}).ok,false);
+  assert.equal(validateTeamMember({...override, imageAlt:"<script>bad</script>"}).ok,false);
+  assert.equal(validateTeamMember({...override, imageAlt:"a".repeat(161)}).ok,false);
+  assert.equal(validateTeamMember({...override, imageUrl:null}).ok,false);
+  assert.equal(validateTeamMember({...override, imageUrl:null, imageAlt:null}).ok,true);
+  const team = publicTeamRoster([override,{...b,imageUrl:"https://evil.example/x.png",imageAlt:"bad"}, {...c,active:false,imageUrl,imageAlt:"hidden"}]);
+  assert.deepEqual(team.map(x=>x.name),["Ishant Kumar","Amul"]);
+  assert.equal(team[0].imageUrl,imageUrl);
+  assert.equal(team[0].imageAlt,"A studio portrait");
+  assert.equal(Object.hasOwn(team[1],"imageUrl"),false);
+  assert.equal(team[1].seed,901);
+  assert.equal(Object.hasOwn(publicTeamRoster(defaultTeamRoster())[0],"imageUrl"),false);
+});
+
+test("optional image migration adds columns without editing, re-seeding or deleting roster rows", () => {
+  const sql = readFileSync(new URL("../supabase/team-member-images.sql", import.meta.url), "utf8");
+  assert.match(sql,/add column if not exists image_url text/i);
+  assert.match(sql,/add column if not exists image_alt text/i);
+  assert.match(sql,/image_url is null and image_alt is null/i);
+  assert.doesNotMatch(sql,/\b(insert|delete|update)\s+(?:into|from|public\.)/i);
+});

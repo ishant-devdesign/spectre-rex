@@ -41,6 +41,8 @@ export function ImageField({
   describedBy,
   invalid,
   onUploadState,
+  validateFile,
+  validateSource,
 }: {
   value: string;
   onChange: (src: string) => void;
@@ -55,26 +57,32 @@ export function ImageField({
   describedBy?: string;
   invalid?: boolean;
   onUploadState?: (uploading: boolean) => void;
+  validateFile?: (file: File) => string | null;
+  validateSource?: (src: string) => boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const busyRef = useRef(false);
   const inputId = useId();
 
   const configured = Boolean(SUPABASE_URL);
+  const validPreview = Boolean(value && (!validateSource || validateSource(value)));
 
   async function upload(file: File) {
-    if (disabled || busy) return;
+    if (disabled || busyRef.current || !configured) return;
     setError(null);
 
-    const problem = validateImage(file) || (rasterOnly && (file.type === "image/svg+xml" || !/\.(png|jpe?g|webp|avif|gif)$/i.test(file.name))
-      ? "Use a JPG, PNG, WebP, AVIF or GIF image for social sharing." : null);
+    const problem = validateImage(file) || validateFile?.(file) || (rasterOnly && (file.type === "image/svg+xml" || !/\.(png|jpe?g|webp|avif|gif)$/i.test(file.name))
+      ? "Use a JPG, PNG, WebP, AVIF or GIF image." : null);
     if (problem) {
       setError(problem);
+      if (inputRef.current) inputRef.current.value = "";
       return;
     }
 
+    busyRef.current = true;
     setBusy(true);
     onUploadState?.(true);
     try {
@@ -108,10 +116,15 @@ export function ImageField({
       }
 
       const { data } = supabase.storage.from(MEDIA_BUCKET).getPublicUrl(key);
+      if (validateSource && !validateSource(data.publicUrl)) {
+        setError("The uploaded URL is not an accepted studio media image.");
+        return;
+      }
       onChange(data.publicUrl);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Upload failed.");
     } finally {
+      busyRef.current = false;
       setBusy(false);
       onUploadState?.(false);
       if (inputRef.current) inputRef.current.value = "";
@@ -128,7 +141,7 @@ export function ImageField({
           maxLength={maxLength}
           disabled={disabled || busy}
           aria-describedby={describedBy}
-          aria-invalid={invalid}
+          aria-invalid={invalid || Boolean(value && !validPreview)}
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
@@ -189,16 +202,17 @@ export function ImageField({
           {/* Deliberately not next/image: this is a preview of an arbitrary
               user-entered path, and an unconfigured host would throw. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          {validPreview && <img
+            key={value}
             src={value}
             alt=""
             className="h-12 w-20 shrink-0 border border-paper/15 bg-night object-cover"
             onError={(event) => {
               event.currentTarget.style.opacity = "0.15";
             }}
-          />
+          />}
           <span className="truncate font-body text-[12px] text-paper/35">
-            {value.startsWith("http") ? "Uploaded" : "From public/"}
+            {!validPreview ? "Not an accepted image URL" : value.startsWith("http") ? "Uploaded" : "From public/"}
           </span>
           <button
             type="button"
@@ -221,7 +235,7 @@ export function ImageField({
       {!configured ? (
         <p className="font-body text-[12.5px] text-paper/35">
           Uploads need NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.
-          You can still type a path to a file in public/.
+          {validateSource ? "You can still paste a previously uploaded studio media image URL." : "You can still type a path to a file in public/."}
         </p>
       ) : null}
     </div>

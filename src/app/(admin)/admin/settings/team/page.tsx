@@ -25,10 +25,12 @@ export default async function TeamSettingsPage() {
       </div>
       {data.state !== "ready" && (
         <div role="status" className="mt-8 border border-amber-300/50 bg-amber-300/5 p-4 text-sm leading-relaxed text-amber-200">
-          <p className="font-semibold">{data.state === "migration-required" ? "Database migration required" : "Team storage unavailable"}</p>
+          <p className="font-semibold">{data.state === "migration-required" || data.state === "image-migration-required" ? "Database migration required" : "Team storage unavailable"}</p>
           <p className="mt-1">{data.state === "migration-required"
-            ? "Run supabase/team-members.sql in the Supabase SQL Editor and reload. Until then, the public site uses its built-in existing roster; saving is disabled."
-            : "Check the database connection and stored roster, then reload. Saving is disabled to protect existing cards."}</p>
+            ? "Run supabase/team-members.sql followed by supabase/team-member-images.sql in the Supabase SQL Editor and reload. Until then, the public site uses its built-in existing roster; saving is disabled."
+            : data.state === "image-migration-required"
+              ? "Run supabase/team-member-images.sql in the Supabase SQL Editor and reload. Your current saved roster remains live; editing is disabled until the optional image columns are ready."
+              : "Check the database connection and stored roster, then reload. Saving is disabled to protect existing cards."}</p>
         </div>
       )}
       <TeamRosterForm initial={data.members} initialRevision={data.revision} />

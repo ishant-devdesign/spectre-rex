@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { CONTACTS, STUDIO_META } from "@/data/content";
+import { publicContacts, STUDIO_META } from "@/data/content";
+import { getSiteSettings } from "@/lib/site-settings";
 import { Reveal, Words } from "@/components/motion/bits";
 import { Button } from "@/components/ui/Button";
 import { ListRow } from "@/components/sections/ListRow";
@@ -24,7 +25,9 @@ const DEN_ICONS: Record<string, LucideIcon> = {
   TIMEZONE: Clock,
 };
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const settings = await getSiteSettings();
+  const contacts = publicContacts(settings);
   return (
     <>
       {/* ============================ HEADER =========================== */}
@@ -41,7 +44,7 @@ export default function ContactPage() {
             </Reveal>
             <Reveal delay={1.05} scroll={false}>
               <div className="md:flex md:justify-end">
-                <Button href="mailto:hello@spectrerex.com" variant="light">
+                <Button href={`mailto:${settings.generalEmail}`} variant="light">
                   Talk to the dragon
                 </Button>
               </div>
@@ -68,7 +71,7 @@ export default function ContactPage() {
         {/* Channels sit outside the padded container so the row hover can
             run the full width, matching the signal archive. */}
         <div className="mt-14 border-b border-ink/10">
-          {CONTACTS.map((c, i) => (
+          {contacts.map((c, i) => (
             <Reveal key={c.label} delay={i * 0.07} y={26}>
               <ListRow
                 href={`mailto:${c.email}`}
@@ -120,7 +123,7 @@ export default function ContactPage() {
                 {[
                   { k: "Typical reply", v: "Under 2 working days" },
                   { k: "Best for", v: "Anything with a deadline" },
-                  { k: "Prefer email?", v: CONTACTS[0].email },
+                  { k: "Prefer email?", v: settings.generalEmail },
                 ].map((row) => (
                   <div
                     key={row.k}
@@ -139,7 +142,7 @@ export default function ContactPage() {
           </div>
 
           <Reveal delay={0.1} y={30}>
-            <ContactForm />
+            <ContactForm fallback={settings.generalEmail} />
 
             {/* Subscribe sits under the form rather than in its own section:
                 someone who just wrote to the studio is the most likely person

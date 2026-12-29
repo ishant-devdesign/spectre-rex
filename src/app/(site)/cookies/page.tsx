@@ -1,3 +1,4 @@
+import { getSiteSettings } from "@/lib/site-settings";
 import { GA_ID } from "@/lib/analytics/tracking";
 import type { Metadata } from "next";
 import { Reveal, Words } from "@/components/motion/bits";
@@ -11,7 +12,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/cookies" },
 };
 
-export default function CookiesPage() {
+export default async function CookiesPage() {
+  const { generalEmail } = await getSiteSettings();
   return (
     <>
       <PageHero eyebrow="Legal / Cookies" lines={["Cookie policy."]}>
@@ -89,7 +91,7 @@ export default function CookiesPage() {
                 <div className="border border-ink/10 p-6">
                   <h3 className="font-display text-[1.25rem] font-bold tracking-[-0.02em]">Contact</h3>
                   <p className="mt-3 text-[15px] leading-relaxed text-ink/60">
-                    Questions? <a href="mailto:hello@spectrerex.com" className="text-spectre underline">hello@spectrerex.com</a>
+                    Questions? <a href={`mailto:${generalEmail}`} className="text-spectre underline">{generalEmail}</a>
                   </p>
                   <p className="mt-2 font-pixel text-[10px] tracking-[0.24em] text-ink/40 uppercase">
                     Last updated: Oct 2026 · Apex canonical https://spectrerex.com

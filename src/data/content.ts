@@ -200,3 +200,15 @@ export const STUDIO_META = [
 ] as const;
 
 export const REDACTED = "█";
+
+/** Display aliases shared by all public mailto surfaces. Actual email
+ * delivery configuration lives separately in the server email runtime. */
+export function publicContacts(settings: Pick<import("@/lib/site-settings-model").SiteSettings, "generalEmail" | "supportEmail" | "pressEmail" | "businessEmail">) {
+  const emails = {
+    GENERAL: settings.generalEmail,
+    SUPPORT: settings.supportEmail,
+    PRESS: settings.pressEmail,
+    BUSINESS: settings.businessEmail,
+  };
+  return CONTACTS.map((contact) => ({ ...contact, email: emails[contact.label] }));
+}

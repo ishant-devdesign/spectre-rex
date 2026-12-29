@@ -1,4 +1,7 @@
 import type { ReactNode } from "react";
+import type { Metadata } from "next";
+import { getSiteSettings } from "@/lib/site-settings";
+import { publicDefaultMetadata } from "@/lib/seo";
 import { SmoothScroll } from "@/components/motion/SmoothScroll";
 import { PremiumLoaderProvider } from "@/components/transition/PremiumLoader";
 import { PixelTransitionShell } from "@/components/transition/PixelTransitionShell";
@@ -16,7 +19,14 @@ import { CookieConsent } from "@/components/ui/CookieConsent";
  * `overflow: hidden` would lock scrolling on a page that has no loader to
  * release it.
  */
-export default function SiteLayout({ children }: { children: ReactNode }) {
+export const revalidate = 300;
+
+export async function generateMetadata(): Promise<Metadata> {
+  return publicDefaultMetadata(await getSiteSettings());
+}
+
+export default async function SiteLayout({ children }: { children: ReactNode }) {
+  const settings = await getSiteSettings();
   return (
     <>
       <script
@@ -25,15 +35,15 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
         }}
       />
       <PixelTransitionShell />
-      <StructuredData />
+      <StructuredData settings={settings} />
       <PremiumLoaderProvider>
         <div data-app-shell>
           <SmoothScroll>
-            <Nav />
+            <Nav generalEmail={settings.generalEmail} />
             <RouteReadyBoundary>
               <main>{children}</main>
             </RouteReadyBoundary>
-            <Footer />
+            <Footer settings={settings} />
           </SmoothScroll>
         </div>
       </PremiumLoaderProvider>

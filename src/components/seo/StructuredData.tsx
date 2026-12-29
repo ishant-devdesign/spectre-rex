@@ -2,12 +2,11 @@ import {
   absoluteUrl,
   entryDescription,
   serializeJsonLd,
-  SITE_DESCRIPTION,
-  SITE_EMAIL,
   SITE_NAME,
   SITE_URL,
 } from "@/lib/seo";
 import type { PublicEntry } from "@/lib/entries";
+import { SOCIAL_FIELDS, type SiteSettings } from "@/lib/site-settings-model";
 
 function JsonLd({ value }: { value: object }) {
   return (
@@ -19,7 +18,8 @@ function JsonLd({ value }: { value: object }) {
 }
 
 /** Public studio identity, rendered only in the marketing layout. */
-export function StructuredData() {
+export function StructuredData({ settings }: { settings: SiteSettings }) {
+  const socialUrls = SOCIAL_FIELDS.map((field) => settings[field.key]).filter(Boolean);
   const organization = {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -29,8 +29,8 @@ export function StructuredData() {
     legalName: "Spectre Rex Studios Private Limited",
     url: SITE_URL,
     logo: `${SITE_URL}/assets/Logo.svg`,
-    description: SITE_DESCRIPTION,
-    email: SITE_EMAIL,
+    description: settings.seoDescription,
+    email: settings.generalEmail,
     address: {
       "@type": "PostalAddress",
       streetAddress: "Plot No. 12, Prem Kunj",
@@ -43,10 +43,10 @@ export function StructuredData() {
     contactPoint: {
       "@type": "ContactPoint",
       contactType: "business inquiries",
-      email: "work@spectrerex.com",
+      email: settings.businessEmail,
     },
     knowsAbout: ["Game Development", "Game Art", "Art Direction", "UI/UX Design", "Web Development"],
-    // Add verified social profile URLs when the studio publishes them.
+    ...(socialUrls.length ? { sameAs: socialUrls } : {}),
   };
 
   const website = {
@@ -56,7 +56,7 @@ export function StructuredData() {
     name: SITE_NAME,
     alternateName: "Spectre Rex",
     url: SITE_URL,
-    description: SITE_DESCRIPTION,
+    description: settings.seoDescription,
     publisher: { "@id": `${SITE_URL}/#organization` },
   };
 

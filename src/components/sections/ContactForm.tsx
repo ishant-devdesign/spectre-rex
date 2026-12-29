@@ -2,7 +2,6 @@
 
 import { useState, type FormEvent } from "react";
 import { ArrowRight, Check, Loader2, TriangleAlert } from "lucide-react";
-import { CONTACTS } from "@/data/content";
 
 type Status = "idle" | "sending" | "sent" | "error";
 
@@ -17,12 +16,10 @@ const FIELD =
 const LABEL =
   "mb-2.5 block font-pixel text-[10px] tracking-[0.3em] text-paper/45 uppercase";
 
-export function ContactForm() {
+export function ContactForm({ fallback }: { fallback: string }) {
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState<string | null>(null);
   const [channel, setChannel] = useState<string>("general");
-
-  const fallback = CONTACTS[0]?.email ?? "hello@spectrerex.com";
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

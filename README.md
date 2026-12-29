@@ -618,3 +618,8 @@ supabase/
   is no signup form, and no broadcast composer in `/admin`. Section 2.3 is the plan, not the state.
 - **`npm run lint`** reports five pre-existing `react-hooks` warnings in `SmoothScroll`, `Marquee`
   and `lib/hooks.ts`. They do not block the build.
+
+
+## Site settings
+
+See [SETTINGS.md](SETTINGS.md) for the one-time Supabase migration and editable public presentation settings. The admin interface is desktop-only.

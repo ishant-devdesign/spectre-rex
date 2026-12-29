@@ -6,6 +6,7 @@ import {
   TICKER_ITEMS,
 } from "@/data/content";
 import { listPublished } from "@/lib/entries";
+import { getSiteSettings } from "@/lib/site-settings";
 import { numberedSignalArchive } from "@/lib/signal-archive";
 import { Clip, Parallax, Reveal, Words } from "@/components/motion/bits";
 import { Marquee } from "@/components/ui/Marquee";
@@ -34,15 +35,16 @@ const DISCIPLINE_CARDS: GameCardData[] = DISCIPLINES.map((d) => ({
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: { absolute: "Spectre Rex Studios | Independent Game Development Studio, India" },
-  alternates: { canonical: "/" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { seoTitle } = await getSiteSettings();
+  return { title: { absolute: seoTitle }, alternates: { canonical: "/" } };
+}
 
 export default async function HomePage() {
-  const [concepts, signals] = await Promise.all([
+  const [concepts, signals, settings] = await Promise.all([
     listPublished("project"),
     listPublished("signal"),
+    getSiteSettings(),
   ]);
   // Featured first, then rest
   const featuredProject = concepts.find((c) => c.featured) ?? null;
@@ -324,7 +326,7 @@ export default async function HomePage() {
         <div className="border-b border-ink/10 pb-0">
           {featuredSignals.map(({ entry, number }) => (
             <Reveal key={entry.id} y={24}>
-              <EntryRow entry={entry} signalNumber={number} showSummary={false} />
+              <EntryRow entry={entry} signalNumber={number} showSummary={false} showSignalDates={settings.showSignalDates} />
             </Reveal>
           ))}
         </div>

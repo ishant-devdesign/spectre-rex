@@ -75,3 +75,22 @@ export const templates = pgTable("templates", {
 export type SignalRow = typeof signals.$inferSelect;
 export type ProjectRow = typeof projects.$inferSelect;
 export type TemplateRow = typeof templates.$inferSelect;
+
+/** Single public settings row; intentionally contains no delivery or secrets. */
+export const siteSettings = pgTable("site_settings", {
+  id: integer("id").primaryKey().default(1),
+  showSignalDates: boolean("show_signal_dates").notNull().default(false),
+  seoTitle: text("seo_title").notNull(),
+  seoDescription: text("seo_description").notNull(),
+  shareImage: text("share_image").notNull(),
+  footerTagline: text("footer_tagline").notNull(),
+  generalEmail: text("general_email").notNull(),
+  supportEmail: text("support_email").notNull(),
+  pressEmail: text("press_email").notNull(),
+  businessEmail: text("business_email").notNull(),
+  instagramUrl: text("instagram_url").notNull().default(""),
+  youtubeUrl: text("youtube_url").notNull().default(""),
+  xUrl: text("x_url").notNull().default(""),
+  linkedinUrl: text("linkedin_url").notNull().default(""),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

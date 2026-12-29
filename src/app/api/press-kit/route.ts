@@ -3,6 +3,7 @@ import JSZip from "jszip";
 import { promises as fs } from "fs";
 import path from "path";
 import { TEAM } from "@/data/content";
+import { getSiteSettings } from "@/lib/site-settings";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +12,7 @@ export const dynamic = "force-dynamic";
  * Used by /press page "Download all" button.
  */
 export async function GET() {
+  const {pressEmail} = await getSiteSettings();
   const zip = new JSZip();
 
   // Brand assets
@@ -58,7 +60,7 @@ Status: Independent
 Based: Gurugram, Haryana, India
 CIN: U58203HR2026PTC147441
 Team: ${TEAM.map((member) => member.name).join(" · ")}
-Press: press@spectrerex.com
+Press: ${pressEmail}
 Site: https://spectrerex.com
 
 Brand colors:
@@ -73,11 +75,11 @@ Sora — Display headlines 600·700·800
 Inter — Body 400·500·600
 Pixelify Sans — Pixel labels 400·500·600·700
 
-Contact: press@spectrerex.com
+Contact: ${pressEmail}
 `;
 
   zip.file("BOILERPLATE.txt", boilerplate);
-  zip.file("README.txt", "Press kit for Spectre Rex Studios — https://spectrerex.com/press\nAll logos and key art included.\nContact: press@spectrerex.com\n");
+  zip.file("README.txt", `Press kit for Spectre Rex Studios — https://spectrerex.com/press\nAll logos and key art included.\nContact: ${pressEmail}\n`);
 
   const buffer = await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
 

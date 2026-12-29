@@ -94,3 +94,22 @@ export const siteSettings = pgTable("site_settings", {
   linkedinUrl: text("linkedin_url").notNull().default(""),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Public team card data; no personal contact details or access credentials. */
+export const teamMembers = pgTable("team_members", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  initials: text("initials").notNull(),
+  name: text("name").notNull(),
+  role: text("role").notNull(),
+  description: text("description").notNull(),
+  design: integer("design").notNull(),
+  code: integer("code").notNull(),
+  dragon: integer("dragon").notNull(),
+  flavor: text("flavor").notNull(),
+  seed: integer("seed").notNull(),
+  active: boolean("active").notNull().default(true),
+  sortOrder: integer("sort_order").notNull().default(0),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type TeamMemberRow = typeof teamMembers.$inferSelect;

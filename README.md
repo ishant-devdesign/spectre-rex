@@ -623,3 +623,20 @@ supabase/
 ## Site settings
 
 See [SETTINGS.md](SETTINGS.md) for the one-time Supabase migration and editable public presentation settings. The admin interface is desktop-only.
+
+### Team cards (admin)
+
+Run `supabase/team-members.sql` in the **Supabase SQL Editor** before editing the roster.
+It creates the RLS-protected table and seeds the three currently public cards exactly
+as designed (including initials, flavor, stats and pixel glyph seed). It never overwrites
+existing records when re-run; there are no image uploads or secret fields in this migration.
+Before the table exists, the public site uses the original three-card defaults.
+
+In admin, open **Settings → Manage team cards** (desktop). Add a hidden card, fill its
+public details, optionally use **Generate stats** for editable role-based RPG flavor,
+choose visibility, reorder with arrows, and **Save team**. Existing cards can be hidden
+and later restored rather than deleted; hidden cards never appear in Studio, the public
+team count, press facts or downloadable press ZIP. Saving updates those public views
+without republishing a Signal or creating a campaign. The app does not modify the
+database migration automatically. The team card artwork is generated locally from its
+numeric glyph seed, preserving the original appearance; no external asset URL is needed.

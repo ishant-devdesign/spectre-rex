@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
-import { PROCESS, TEAM } from "@/data/content";
+import { PROCESS } from "@/data/content";
 import { Clip, Parallax, Reveal, Words } from "@/components/motion/bits";
 import { PixelTag, SectionHead } from "@/components/ui/chrome";
 import { GameCard, type GameCardData } from "@/components/cards/GameCard";
 import { PageHero } from "@/components/sections/PageHero";
 import { ListRow } from "@/components/sections/ListRow";
+import { getPublicTeam } from "@/lib/team";
+import { teamHeading } from "@/lib/team-model";
 import { TransitionLink } from "@/components/transition/TransitionLink";
 
 export const metadata: Metadata = {
@@ -16,22 +18,24 @@ export const metadata: Metadata = {
   alternates: { canonical: "/studio" },
 };
 
-const TEAM_CARDS: GameCardData[] = TEAM.map((m) => ({
-  index: m.initials,
-  title: m.name,
-  typeLine: `Type — ${m.role}`,
-  description: m.description,
-  stats: [
-    { label: "DESIGN", value: m.stats.DESIGN },
-    { label: "CODE", value: m.stats.CODE },
-    { label: "DRAGON", value: m.stats.DRAGON },
-  ],
-  flavor: m.flavor,
-  seed: m.seed,
-  initials: m.initials,
-}));
+export const revalidate = 300;
 
-export default function StudioPage() {
+export default async function StudioPage() {
+  const team = await getPublicTeam();
+  const TEAM_CARDS: GameCardData[] = team.map((m) => ({
+    index: m.initials,
+    title: m.name,
+    typeLine: `Type — ${m.role}`,
+    description: m.description,
+    stats: [
+      { label: "DESIGN", value: m.stats.DESIGN },
+      { label: "CODE", value: m.stats.CODE },
+      { label: "DRAGON", value: m.stats.DRAGON },
+    ],
+    flavor: m.flavor,
+    seed: m.seed,
+    initials: m.initials,
+  }));
   return (
     <>
       {/* ============================ HEADER =========================== */}
@@ -185,7 +189,7 @@ export default function StudioPage() {
           <SectionHead
             tone="paper"
             eyebrow="The party / 03"
-            lines={["Three humans.", "One dragon."]}
+            lines={[teamHeading(team.length), "One dragon."]}
             accent={["dragon"]}
             aside={
               <p className="font-pixel text-[10px] tracking-[0.3em] text-paper/45 uppercase">
@@ -193,9 +197,9 @@ export default function StudioPage() {
               </p>
             }
           />
-          <div className="mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className={`mt-16 grid gap-6 ${team.length === 1 ? "mx-auto max-w-md grid-cols-1" : team.length === 2 ? "mx-auto max-w-4xl sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
             {TEAM_CARDS.map((card, i) => (
-              <Reveal key={card.title} delay={i * 0.12} className="h-full">
+              <Reveal key={card.title + ":" + i} delay={i * 0.12} className="h-full">
                 <GameCard data={card} theme="dark" className="h-full" />
               </Reveal>
             ))}

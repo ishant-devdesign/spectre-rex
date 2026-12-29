@@ -17,6 +17,8 @@ import { slugify } from "@/lib/redact";
 import { createBroadcastDraft } from "@/lib/resend";
 import { listPublished } from "@/lib/entries";
 import { renderEntryEmail } from "@/lib/email/entryEmail";
+import { getTemplate } from "@/lib/templates";
+import { copyTemplateContent, getEditorialStarter, materializeEditorialStarter, signalPublishIssue, type TemplateContent } from "@/lib/editorial-templates";
 
 export type EntryKind = "signal" | "project";
 
@@ -153,25 +155,46 @@ async function nextCode(kind: EntryKind): Promise<string> {
   return String(highest + 1).padStart(2, "0");
 }
 
+/** A clean blank draft or an independent copy of a selected Signal structure. */
+async function insertSignalDraft(content?: TemplateContent) {
+  const db = getDb();
+  const code = await nextCode("signal");
+  const [row] = await db
+    .insert(signals)
+    .values({
+      code,
+      slug: `signal-${code}`,
+      title: content?.title || "Untitled signal",
+      subtitle: content?.subtitle || null,
+      excerpt: content?.summary || null,
+      heroImage: content?.heroImage || null,
+      blocks: content?.blocks ?? [],
+      status: "draft",
+    })
+    .returning({ id: signals.id });
+  revalidatePath("/admin/entries");
+  revalidatePath("/admin/signals");
+  redirect(`/admin/entries/signal/${row.id}`);
+}
+
+export async function createSignalFromTemplate(id: string) {
+  await assertAdmin();
+  const starter = getEditorialStarter(id);
+  if (starter) return insertSignalDraft(materializeEditorialStarter(starter));
+
+  const template = await getTemplate(id);
+  if (!template || template.kind !== "signal") {
+    throw new Error("Choose an existing Signal template.");
+  }
+  return insertSignalDraft(copyTemplateContent(template));
+}
+
 export async function createEntry(kind: EntryKind) {
   await assertAdmin();
+  if (kind === "signal") return insertSignalDraft();
+
   const db = getDb();
   const code = await nextCode(kind);
-
-  if (kind === "signal") {
-    const [row] = await db
-      .insert(signals)
-      .values({
-        code,
-        slug: `signal-${code}`,
-        title: "Untitled signal",
-        status: "draft",
-      })
-      .returning({ id: signals.id });
-    revalidatePath("/admin/entries");
-    redirect(`/admin/entries/signal/${row.id}`);
-  }
-
   const [row] = await db
     .insert(projects)
     .values({
@@ -288,6 +311,11 @@ export async function saveEntry(input: SaveInput) {
     input.status === "published" &&
     before?.status !== "published" &&
     !before?.broadcastId;
+
+  if (input.kind === "signal" && input.status === "published" && before?.status !== "published") {
+    const issue = signalPublishIssue(input.title, input.blocks);
+    if (issue) throw new Error(issue);
+  }
 
   const slug = slugify(input.title) || `entry-${input.code}`;
   const now = new Date();

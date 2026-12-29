@@ -245,7 +245,9 @@ export function TemplateEditor({ template }: { template: Template }) {
               />
             </div>
             <p className="mt-4 text-[11px] leading-relaxed text-paper/30">
-              Templates are reusable starters for signals, projects, and emails. Load them from the editor dropdown.
+              {kind === "signal"
+                ? "Save the structure here, then use New draft from the Signal list or Templates library. Applying it creates a separate, editable copy."
+                : "Save this reusable template for its selected entry type."}
             </p>
           </div>
         </aside>

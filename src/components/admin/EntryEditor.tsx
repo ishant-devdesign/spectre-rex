@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition, useEffect } from "react";
+import Link from "next/link";
 import {
   ChevronDown,
   ChevronUp,
@@ -23,6 +24,9 @@ import { ImageField } from "./ImageField";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { slugify } from "@/lib/redact";
 import { createCampaign } from "@/app/(admin)/admin/entries/actions";
+import { EDITORIAL_STARTERS, getEditorialStarter, materializeEditorialStarter, copyTemplateContent, signalPublishIssue, type TemplateContent } from "@/lib/editorial-templates";
+
+type TemplateOption = { id: string; name: string; blocks: Block[]; kind: string };
 
 const FIELD =
   "w-full border border-paper/20 bg-white/[0.03] px-3.5 py-2.5 font-body text-[14.5px] text-paper placeholder:text-paper/25 outline-none transition-colors duration-300 focus:border-spectre";
@@ -50,8 +54,11 @@ export function EntryEditor({ entry }: { entry: Entry }) {
   const [status, setStatus] = useState(entry.status);
   const [featured, setFeatured] = useState((entry as any).featured ?? false);
   const [blocks, setBlocks] = useState<Block[]>(entry.blocks);
-  const [templates, setTemplates] = useState<any[]>([]);
+  const [templates, setTemplates] = useState<TemplateOption[]>([]);
+  const [selectedTemplateId, setSelectedTemplateId] = useState("");
+  const [templateNotice, setTemplateNotice] = useState<string | null>(null);
   const [templateLoading, setTemplateLoading] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [pendingTemplateId, setPendingTemplateId] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmAction, setConfirmAction] = useState<null | { type: string; id?: string; index?: number }>(null);
@@ -65,73 +72,83 @@ export function EntryEditor({ entry }: { entry: Entry }) {
   const canonicalUrl = `https://spectrerex.com/${entry.kind}s/${entry.slug || "your-slug"}`;
 
   const [adding, setAdding] = useState(false);
+  const publishIssue = entry.kind === "signal" && status !== "published" ? signalPublishIssue(title, blocks) : null;
 
   useEffect(() => {
+    let active = true;
     fetch(`/api/templates?kind=${entry.kind}`)
-      .then((r) => r.json())
-      .then((data) => {
-        if (Array.isArray(data)) setTemplates(data);
+      .then(async (res) => {
+        if (!res.ok) throw new Error("Could not load saved templates.");
+        const data = await res.json();
+        if (active && Array.isArray(data)) setTemplates(data);
       })
-      .catch(() => {});
+      .catch(() => { if (active) setTemplateNotice("Saved templates could not be loaded."); });
+    return () => { active = false; };
   }, [entry.kind]);
+
+  function applyContent(content: TemplateContent) {
+    setTitle(content.title || `Untitled ${entry.kind}`);
+    setSubtitle(content.subtitle);
+    setSummary(content.summary);
+    setHeroImage(content.heroImage);
+    setBlocks(content.blocks);
+    setTemplateNotice("Template loaded. Review and save this entry when ready.");
+  }
+
+  async function applyTemplate(id: string) {
+    setTemplateLoading(true);
+    setTemplateNotice(null);
+    try {
+      const starter = entry.kind === "signal" ? getEditorialStarter(id) : undefined;
+      if (starter) {
+        applyContent(materializeEditorialStarter(starter));
+      } else {
+        const res = await fetch(`/api/templates/${encodeURIComponent(id)}`);
+        if (!res.ok) throw new Error("Could not load template.");
+        const template = await res.json();
+        if (template.kind !== entry.kind || !Array.isArray(template.blocks)) {
+          throw new Error("This template is not for the current entry type.");
+        }
+        applyContent(copyTemplateContent(template));
+      }
+    } catch {
+      setTemplateNotice("Template could not be loaded. Your entry is unchanged.");
+    } finally {
+      setTemplateLoading(false);
+      setSelectedTemplateId("");
+    }
+  }
 
   async function loadTemplate(id: string) {
     if (!id) return;
-    // If any block exists or title/summary filled, confirm
-    const hasContent = blocks.length > 0 || title.trim() !== "" || subtitle.trim() !== "" || summary.trim() !== "";
+    const blankTitle = !title.trim() || title.trim() === `Untitled ${entry.kind}`;
+    const hasContent = blocks.length > 0 || !blankTitle || subtitle.trim() !== "" || summary.trim() !== "" || !!heroImage;
     if (hasContent) {
       setPendingTemplateId(id);
       setConfirmAction({ type: "load-template", id });
       setConfirmOpen(true);
       return;
     }
-    // No content, load directly
-    setTemplateLoading(true);
-    try {
-      const res = await fetch(`/api/templates/${id}`);
-      const tpl = await res.json();
-      if (tpl) {
-        if (tpl.title) setTitle(tpl.title);
-        if (tpl.subtitle) setSubtitle(tpl.subtitle);
-        if (tpl.summary) setSummary(tpl.summary);
-        if (tpl.heroImage) setHeroImage(tpl.heroImage);
-        if (Array.isArray(tpl.blocks) && tpl.blocks.length > 0) {
-          setBlocks(tpl.blocks);
-        }
-      }
-    } catch {}
-    setTemplateLoading(false);
+    await applyTemplate(id);
   }
 
   async function confirmLoadTemplate() {
     if (!pendingTemplateId) return;
     setConfirmOpen(false);
-    setTemplateLoading(true);
-    try {
-      const res = await fetch(`/api/templates/${pendingTemplateId}`);
-      const tpl = await res.json();
-      if (tpl) {
-        if (tpl.title) setTitle(tpl.title);
-        if (tpl.subtitle) setSubtitle(tpl.subtitle);
-        if (tpl.summary) setSummary(tpl.summary);
-        if (tpl.heroImage) setHeroImage(tpl.heroImage);
-        if (Array.isArray(tpl.blocks) && tpl.blocks.length > 0) {
-          setBlocks(tpl.blocks);
-        }
-      }
-    } catch {}
-    setTemplateLoading(false);
     setPendingTemplateId(null);
     setConfirmAction(null);
+    await applyTemplate(pendingTemplateId);
   }
 
   async function saveAsTemplate() {
-    const name = prompt(`Save as template for ${entry.kind}?`, `${title || entry.code} template`);
+    const name = prompt(`Save as template for ${entry.kind}?`, `${title || entry.code} template`)?.trim();
     if (!name) return;
+    setTemplateLoading(true);
+    setTemplateNotice(null);
     try {
-      await fetch('/api/templates', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
+      const res = await fetch("/api/templates", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({
           name,
           kind: entry.kind,
@@ -142,14 +159,14 @@ export function EntryEditor({ entry }: { entry: Entry }) {
           blocks,
         }),
       });
-      alert('Template saved');
-      fetch(`/api/templates?kind=${entry.kind}`)
-        .then((r) => r.json())
-        .then((data) => {
-          if (Array.isArray(data)) setTemplates(data);
-        });
+      const result = await res.json();
+      if (!res.ok || !result.ok || !result.id) throw new Error("Failed to save template.");
+      setTemplates((list) => [{ id: result.id, name, blocks, kind: entry.kind }, ...list]);
+      setTemplateNotice("Template saved. Reuse it in future entries.");
     } catch {
-      alert('Failed to save template');
+      setTemplateNotice("Failed to save template. Please try again.");
+    } finally {
+      setTemplateLoading(false);
     }
   }
   const [saved, setSaved] = useState<string | null>(null);
@@ -187,29 +204,35 @@ export function EntryEditor({ entry }: { entry: Entry }) {
     });
 
   function persist(nextStatus: "draft" | "published") {
-    setStatus(nextStatus);
+    if (nextStatus === "published" && publishIssue) return;
+    setSaveError(null);
     startTransition(async () => {
-      const result = await saveEntry({
-        kind: entry.kind,
-        id: entry.id,
-        title,
-        subtitle,
-        slug: entry.slug,
-        code: entry.code,
-        summary,
-        heroImage,
-        status: nextStatus,
-        blocks,
-      });
-      setSaved(nextStatus === "published" ? "Published" : "Draft saved");
-      if (result?.campaign) {
-        setCampaign(
-          result.campaign.ok
-            ? "Campaign drafted in Resend."
-            : `Campaign not drafted: ${result.campaign.error}`,
-        );
+      try {
+        const result = await saveEntry({
+          kind: entry.kind,
+          id: entry.id,
+          title,
+          subtitle,
+          slug: entry.slug,
+          code: entry.code,
+          summary,
+          heroImage,
+          status: nextStatus,
+          blocks,
+        });
+        setStatus(nextStatus);
+        setSaved(nextStatus === "published" ? "Published" : "Draft saved");
+        if (result?.campaign) {
+          setCampaign(
+            result.campaign.ok
+              ? "Campaign drafted in Resend."
+              : `Campaign not drafted: ${result.campaign.error}`,
+          );
+        }
+        setTimeout(() => setSaved(null), 2600);
+      } catch {
+        setSaveError("Could not save this entry. Your unsaved changes are still here.");
       }
-      setTimeout(() => setSaved(null), 2600);
     });
   }
 
@@ -242,6 +265,56 @@ export function EntryEditor({ entry }: { entry: Entry }) {
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
       {/* ------------------------------- blocks ------------------------ */}
       <div>
+        {/* -------------------------- templates ------------------------ */}
+        <div className="mb-5 border border-paper/12 bg-white/[0.02] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="font-pixel text-[9.5px] tracking-[0.28em] text-paper/40 uppercase">
+              Templates · {entry.kind}
+            </span>
+            <div className="flex flex-wrap gap-2">
+              <Link href="/admin/templates" className="border border-paper/20 px-3 py-1.5 font-pixel text-[9px] tracking-[0.2em] text-paper/60 uppercase hover:border-spectre hover:text-spectre">Library</Link>
+              <button
+              type="button"
+              disabled={templateLoading}
+              onClick={saveAsTemplate}
+              className="border border-paper/20 px-3 py-1.5 font-pixel text-[9px] tracking-[0.2em] text-paper/60 uppercase hover:border-spectre hover:text-spectre"
+            >
+              Save as template
+              </button>
+            </div>
+          </div>
+          <div className="mt-4 flex gap-2">
+            <select
+              aria-label="Choose a template"
+              onChange={(e) => setSelectedTemplateId(e.target.value)}
+              value={selectedTemplateId}
+              className="w-full border border-paper/20 bg-night px-3 py-2.5 font-pixel text-[10px] tracking-[0.2em] text-paper/70 uppercase"
+              disabled={templateLoading}
+            >
+              <option value="">Load template…</option>
+              {entry.kind === "signal" && (
+                <optgroup label="Editorial starters">
+                  {EDITORIAL_STARTERS.map((starter) => <option key={starter.id} value={starter.id}>{starter.name}</option>)}
+                </optgroup>
+              )}
+              {templates.length > 0 && (
+                <optgroup label="Your saved templates">
+                  {templates.map((tpl) => (
+                    <option key={tpl.id} value={tpl.id}>
+                      {tpl.name} · {tpl.blocks?.length ?? 0} blocks
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+            </select>
+            <button type="button" disabled={!selectedTemplateId || templateLoading} onClick={() => loadTemplate(selectedTemplateId)} className="shrink-0 border border-spectre/50 px-3 py-2 font-pixel text-[9px] tracking-[0.2em] text-spectre uppercase hover:bg-spectre hover:text-night disabled:opacity-40">{templateLoading ? "Working…" : "Apply"}</button>
+          </div>
+          <p className="mt-2 text-[11px] leading-relaxed text-paper/30">
+            Start a fresh structure or save this entry as a reusable custom template. Applying a template replaces its content locally; save or publish when you are ready.
+          </p>
+          {templateNotice && <p role="status" className="mt-3 text-sm text-paper/70">{templateNotice}</p>}
+        </div>
+
         <div className="grid gap-4 border border-paper/12 bg-white/[0.02] p-5 md:p-6">
           <div className="grid gap-4 md:grid-cols-2">
             <div>
@@ -336,41 +409,6 @@ export function EntryEditor({ entry }: { entry: Entry }) {
             </li>
           ))}
         </ul>
-
-        {/* -------------------------- templates ------------------------ */}
-        <div className="mt-8 border border-paper/12 bg-white/[0.02] p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="font-pixel text-[9.5px] tracking-[0.28em] text-paper/40 uppercase">
-              Templates · {entry.kind}
-            </span>
-            <button
-              type="button"
-              onClick={saveAsTemplate}
-              className="border border-paper/20 px-3 py-1.5 font-pixel text-[9px] tracking-[0.2em] text-paper/60 uppercase hover:border-spectre hover:text-spectre"
-            >
-              Save as template
-            </button>
-          </div>
-          <div className="mt-4 flex gap-2">
-            <select
-              onChange={(e) => loadTemplate(e.target.value)}
-              defaultValue=""
-              className="w-full border border-paper/20 bg-night px-3 py-2.5 font-pixel text-[10px] tracking-[0.2em] text-paper/70 uppercase"
-              disabled={templateLoading}
-            >
-              <option value="">Load template…</option>
-              {templates.map((tpl: any) => (
-                <option key={tpl.id} value={tpl.id}>
-                  {tpl.name} · {tpl.blocks?.length ?? 0} blocks
-                </option>
-              ))}
-            </select>
-            {templateLoading ? <span className="font-pixel text-[9px] text-paper/40 uppercase animate-pulse">Loading…</span> : null}
-          </div>
-          <p className="mt-2 text-[11px] leading-relaxed text-paper/30">
-            Save current blocks as template, or load a saved template. Loading replaces title, subtitle, summary, hero and blocks.
-          </p>
-        </div>
 
         {/* ---------------------------- add block ---------------------- */}
         <div className="mt-5">
@@ -484,7 +522,8 @@ export function EntryEditor({ entry }: { entry: Entry }) {
             </button>
             <button
               type="button"
-              disabled={pending}
+              disabled={pending || Boolean(publishIssue)}
+              title={publishIssue ?? undefined}
               onClick={() => persist("published")}
               className="inline-flex items-center justify-center gap-2 bg-paper px-4 py-3 font-pixel text-[10px] tracking-[0.24em] text-night uppercase transition-colors duration-300 hover:bg-spectre disabled:opacity-50"
             >
@@ -526,6 +565,8 @@ export function EntryEditor({ entry }: { entry: Entry }) {
             )}
           </div>
 
+          {publishIssue && <p className="mt-3 text-xs leading-relaxed text-paper/50">{publishIssue}</p>}
+          {saveError && <p role="alert" className="mt-3 text-sm text-red-400">{saveError}</p>}
           {campaign ? (
             <p
               className={`mt-4 border px-3.5 py-2.5 text-[12.5px] leading-relaxed ${

@@ -3,9 +3,14 @@ import { FileText, Layers, Plus, Star } from "lucide-react";
 import { createEntry, listEntries, toggleFeatured, type EntryKind } from "@/app/(admin)/admin/entries/actions";
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { DeleteEntryButton } from "@/components/admin/DeleteEntryButton";
+import { EditorialStarterGrid, SavedSignalTemplateAction } from "@/components/admin/EditorialStarterGrid";
+import { listTemplates } from "@/lib/templates";
 
 export async function EntryListPage({ kind }: { kind: EntryKind }) {
-  const { entries, error } = await listEntries();
+  const [{ entries, error }, savedTemplates] = await Promise.all([
+    listEntries(),
+    kind === "signal" ? listTemplates("signal") : Promise.resolve([]),
+  ]);
   const rows = entries.filter((entry) => entry.kind === kind);
 
   const label = kind === "project" ? "Projects" : "Signals";
@@ -30,10 +35,33 @@ export async function EntryListPage({ kind }: { kind: EntryKind }) {
             className="inline-flex items-center gap-2 border border-paper/25 px-4 py-2.5 font-pixel text-[10px] tracking-[0.24em] text-paper/75 uppercase transition-colors duration-300 hover:border-spectre hover:bg-spectre hover:text-night"
           >
             <Plus className="h-3.5 w-3.5" />
-            New {singular}
+            New {kind === "signal" ? "blank signal" : singular}
           </button>
         </form>
       </div>
+
+      {kind === "signal" && (
+        <>
+          <EditorialStarterGrid />
+          {savedTemplates.length > 0 && (
+            <section className="mt-5 border border-paper/12 bg-white/[0.02] p-5" aria-labelledby="saved-signal-templates">
+              <h2 id="saved-signal-templates" className="font-display text-base font-bold">Your saved Signal templates</h2>
+              <ul className="mt-3 divide-y divide-paper/10">
+                {savedTemplates.map((template) => (
+                  <li key={template.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                    <Link href={`/admin/templates/${template.id}`} className="min-w-0 hover:text-spectre">
+                      <p className="font-display text-sm font-bold">{template.name}</p>
+                      <p className="text-xs text-paper/45">{template.blocks.length} blocks</p>
+                    </Link>
+                    <SavedSignalTemplateAction id={template.id} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <h2 className="mt-10 font-display text-xl font-bold">Signal archive</h2>
+        </>
+      )}
 
       {error ? (
         <p className="mt-8 border border-spectre/40 bg-spectre/10 px-5 py-4 text-[14px] text-paper/80">

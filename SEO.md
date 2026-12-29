@@ -20,3 +20,18 @@ The studio's public positioning is an independent game development and creative 
 ## Local checks
 
 Run `npm ci`, `npm run typecheck`, `npm run build` and `node --experimental-strip-types --test tests/*.test.mjs` using Node 22+ (Node 24 recommended for built-in TypeScript test execution). Core public routes can be tested without a database; real dynamic project/signal detail URLs require the configured database.
+
+## Editorial publication dates and sitemap refresh
+
+Public Signal/project mutations invalidate the homepage, corresponding archive, affected old/new article URL(s) and `/sitemap.xml`. Draft-only changes do not affect public caching. The sitemap continues to have a one-hour fallback and returns a non-cacheable 503 when a configured database is temporarily unavailable.
+
+New Signals record the studio's **Asia/Kolkata** calendar day at their first publication, as `published_on` and a `DD.MM.YY` display label. Edits, unpublishing and republishing do not overwrite a recorded first date. Existing public articles missing the original date are not automatically dated based on a subsequent edit. Legacy draft records with evidence of a prior publication are also left undated rather than guessed.
+
+### Verified legacy date correction (no campaign or republish)
+
+1. Open the existing published Signal in Admin → Signals.
+2. The sidebar shows **Missing original publication date** only when a stored date is absent.
+3. Enter the verified day on which this specific article was actually first public, in the studio's local time; tick the verification checkbox and select **Record verified date**. A future date is rejected, and a date already recorded on another save cannot be replaced.
+4. Check the public Signal's date label, `BlogPosting.datePublished`, Open Graph publication time, and sitemap refreshed route after deployment.
+
+This operation updates only the missing date/label on the identified already-published Signal, along with its modification timestamp; it neither changes article content/slug/status nor triggers Resend. Do not apply a blanket "today" backfill to older entries. Undated historical rows with no supported original date should remain undated. Verify legacy dates before unpublishing and republishing, because the old schema did not record publication history for those rows.

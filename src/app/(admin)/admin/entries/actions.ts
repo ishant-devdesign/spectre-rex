@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import {
   projects as projectsTable,
@@ -18,6 +18,7 @@ import { createBroadcastDraft } from "@/lib/resend";
 import { listPublished } from "@/lib/entries";
 import { renderEntryEmail } from "@/lib/email/entryEmail";
 import { getTemplate } from "@/lib/templates";
+import { firstSignalPublication, publicPathsForMutation, signalDateLabel, verifiedDateIssue } from "@/lib/entry-publication";
 import { copyTemplateContent, getEditorialStarter, materializeEditorialStarter, signalPublishIssue, type TemplateContent } from "@/lib/editorial-templates";
 
 export type EntryKind = "signal" | "project";
@@ -36,6 +37,8 @@ export interface Entry {
   featured: boolean;
   broadcastId: string | null;
   updatedAt: Date;
+  publishedOn?: string | null;
+  dateLabel?: string | null;
 }
 
 async function assertAdmin() {
@@ -72,6 +75,8 @@ export async function listEntries(): Promise<{
         featured: (row as any).featured ?? false,
         broadcastId: row.broadcastId ?? null,
         updatedAt: row.updatedAt,
+        publishedOn: row.publishedOn,
+        dateLabel: row.dateLabel,
       })),
       ...projectRows.map((row) => ({
         id: row.id,
@@ -121,6 +126,8 @@ export async function getEntry(
       featured: (row as any).featured ?? false,
       broadcastId: row.broadcastId ?? null,
       updatedAt: row.updatedAt,
+      publishedOn: row.publishedOn,
+      dateLabel: row.dateLabel,
     };
   }
   const [row] = await db.select().from(projects).where(eq(projects.id, id));
@@ -306,7 +313,8 @@ export async function saveEntry(input: SaveInput) {
   await assertAdmin();
   const db = getDb();
 
-  const before = await getEntry(input.kind, input.id).catch(() => null);
+  const before = await getEntry(input.kind, input.id);
+  if (!before) throw new Error("Entry not found.");
   const goingLive =
     input.status === "published" &&
     before?.status !== "published" &&
@@ -321,6 +329,7 @@ export async function saveEntry(input: SaveInput) {
   const now = new Date();
 
   if (input.kind === "signal") {
+    const firstPublication = firstSignalPublication(before, input.status, now);
     await db
       .update(signals)
       .set({
@@ -333,6 +342,11 @@ export async function saveEntry(input: SaveInput) {
         status: input.status,
         blocks: input.blocks,
         updatedAt: now,
+        ...(firstPublication ? {
+          // Concurrent saves must not replace the date recorded by the first publisher.
+          publishedOn: sql`coalesce(${signals.publishedOn}, ${firstPublication.publishedOn}::date)`,
+          dateLabel: sql`coalesce(nullif(${signals.dateLabel}, ''), to_char(coalesce(${signals.publishedOn}, ${firstPublication.publishedOn}::date), 'DD.MM.YY'))`,
+        } : {}),
       })
       .where(eq(signals.id, input.id));
   } else {
@@ -353,13 +367,42 @@ export async function saveEntry(input: SaveInput) {
   }
 
   revalidatePath("/admin/entries");
+  revalidatePath(`/admin/${input.kind}s`);
   revalidatePath(`/admin/entries/${input.kind}/${input.id}`);
-  revalidatePath(`/${input.kind}s`);
-  revalidatePath(`/${input.kind}s/${slug}`);
+  for (const path of publicPathsForMutation(input.kind, before, { status: input.status, slug })) {
+    revalidatePath(path);
+  }
 
   const campaign = goingLive ? await draftCampaign(input.kind, input.id) : null;
 
   return { ok: true as const, slug, campaign };
+}
+
+/**
+ * Backfill only a genuine, verified missing original date on an already-live
+ * Signal. This does not republish it or initiate a campaign. A dated row is
+ * never overwritten, including when another admin records its date first.
+ */
+export async function recordVerifiedSignalPublicationDate(id: string, date: string, verified: boolean) {
+  await assertAdmin();
+  if (verified !== true) throw new Error("Confirm that you verified the original publication date.");
+  const issue = verifiedDateIssue(date);
+  if (issue) throw new Error(issue);
+
+  const [row] = await getDb()
+    .update(signals)
+    .set({ publishedOn: date, dateLabel: signalDateLabel(date), updatedAt: new Date() })
+    .where(and(eq(signals.id, id), eq(signals.status, "published"), isNull(signals.publishedOn)))
+    .returning({ slug: signals.slug });
+  if (!row) throw new Error("This Signal is not published or already has an original publication date.");
+
+  revalidatePath("/admin/entries");
+  revalidatePath("/admin/signals");
+  revalidatePath(`/admin/entries/signal/${id}`);
+  for (const path of publicPathsForMutation("signal", null, { status: "published", slug: row.slug })) {
+    revalidatePath(path);
+  }
+  return { publishedOn: date, dateLabel: signalDateLabel(date) };
 }
 
 export async function toggleFeatured(kind: EntryKind, id: string) {
@@ -369,12 +412,16 @@ export async function toggleFeatured(kind: EntryKind, id: string) {
   if (!current) throw new Error("Not found");
   const willFeature = !current.featured;
 
-  // Only one featured per kind — clear others if starring
+  // Only one featured per kind — clear others if starring. The schema's
+  // updated_at trigger also touches the cleared rows; include public ones.
+  let cleared: { slug: string | null; status: string }[] = [];
   if (willFeature) {
     if (kind === "signal") {
-      await db.update(signals).set({ featured: false }).where(eq(signals.featured, true));
+      cleared = await db.update(signals).set({ featured: false }).where(eq(signals.featured, true))
+        .returning({ slug: signals.slug, status: signals.status });
     } else {
-      await db.update(projects).set({ featured: false }).where(eq(projects.featured, true));
+      cleared = await db.update(projects).set({ featured: false }).where(eq(projects.featured, true))
+        .returning({ slug: projects.slug, status: projects.status });
     }
   }
 
@@ -386,20 +433,20 @@ export async function toggleFeatured(kind: EntryKind, id: string) {
 
   revalidatePath("/admin/entries");
   revalidatePath(`/admin/${kind}s`);
-  revalidatePath(`/${kind}s`);
-  revalidatePath("/");
+  const affected = new Set([current, ...cleared].flatMap((entry) => publicPathsForMutation(kind, entry, entry)));
+  for (const path of affected) revalidatePath(path);
   return { ok: true, featured: willFeature };
 }
 
 export async function deleteEntry(kind: EntryKind, id: string) {
   await assertAdmin();
   const db = getDb();
-  if (kind === "signal") {
-    await db.delete(signals).where(eq(signals.id, id));
-  } else {
-    await db.delete(projects).where(eq(projects.id, id));
-  }
+  const [removed] =
+    kind === "signal"
+      ? await db.delete(signals).where(eq(signals.id, id)).returning({ slug: signals.slug, status: signals.status })
+      : await db.delete(projects).where(eq(projects.id, id)).returning({ slug: projects.slug, status: projects.status });
   revalidatePath("/admin/entries");
-  revalidatePath(`/${kind}s`);
+  revalidatePath(`/admin/${kind}s`);
+  for (const path of publicPathsForMutation(kind, removed ?? null, null)) revalidatePath(path);
   redirect(kind === "project" ? "/admin/projects" : "/admin/signals");
 }

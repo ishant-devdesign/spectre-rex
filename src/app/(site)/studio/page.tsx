@@ -37,6 +37,7 @@ export default async function StudioPage() {
     initials: m.initials,
     imageUrl: m.imageUrl,
     imageAlt: m.imageAlt,
+    teamArtwork: true,
   }));
   return (
     <>

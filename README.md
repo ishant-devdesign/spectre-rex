@@ -657,3 +657,10 @@ the glyph without deleting the underlying media object. Team card artwork is sho
 Studio; web and downloadable press kits still list the active team names without
 adding portraits. The same public Storage access policy applies even for hidden cards,
 so never upload confidential imagery.
+
+Use **Generate pixel artwork** beside a Team card's seed to draft a fresh, exactly
+left-to-right mirrored 9×9 glyph (including accent colors). You can edit the numeric
+seed, restore the saved seed, or discard edits before saving. Generation changes only
+the fallback glyph; if a custom portrait is selected, clear it to use the generated
+glyph on Studio. Artwork contains no UI text overlay; the card header and profile
+details remain intact. No additional database migration is needed.

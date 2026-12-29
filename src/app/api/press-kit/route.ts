@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import JSZip from "jszip";
 import { promises as fs } from "fs";
 import path from "path";
+import { TEAM } from "@/data/content";
 
 export const dynamic = "force-dynamic";
 
@@ -56,7 +57,7 @@ Founded: 2026
 Status: Independent
 Based: Gurugram, Haryana, India
 CIN: U58203HR2026PTC147441
-Team: Ishant Kumar · Rashi · Amul · Sushant
+Team: ${TEAM.map((member) => member.name).join(" · ")}
 Press: press@spectrerex.com
 Site: https://spectrerex.com
 

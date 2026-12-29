@@ -185,7 +185,7 @@ export default function StudioPage() {
           <SectionHead
             tone="paper"
             eyebrow="The party / 03"
-            lines={["Four humans.", "One dragon."]}
+            lines={["Three humans.", "One dragon."]}
             accent={["dragon"]}
             aside={
               <p className="font-pixel text-[10px] tracking-[0.3em] text-paper/45 uppercase">
@@ -193,7 +193,7 @@ export default function StudioPage() {
               </p>
             }
           />
-          <div className="mt-16 grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {TEAM_CARDS.map((card, i) => (
               <Reveal key={card.title} delay={i * 0.12} className="h-full">
                 <GameCard data={card} theme="dark" className="h-full" />

@@ -1,52 +1,54 @@
 import { listPublished } from "@/lib/entries";
-import { SITE_URL } from "@/lib/seo";
+import { absoluteUrl } from "@/lib/seo";
 
 export const revalidate = 3600;
 
 export async function GET() {
-  const staticRoutes = [
-    { loc: `${SITE_URL}/`, changefreq: "weekly", priority: "1.0", lastmod: new Date().toISOString() },
-    { loc: `${SITE_URL}/studio`, changefreq: "monthly", priority: "0.8" },
-    { loc: `${SITE_URL}/projects`, changefreq: "weekly", priority: "0.9" },
-    { loc: `${SITE_URL}/signals`, changefreq: "weekly", priority: "0.9" },
-    { loc: `${SITE_URL}/contact`, changefreq: "yearly", priority: "0.7" },
-    { loc: `${SITE_URL}/press`, changefreq: "monthly", priority: "0.5" },
-    { loc: `${SITE_URL}/cookies`, changefreq: "yearly", priority: "0.3" },
-  ];
+  // Fixed routes have no stored modification date. The time this response
+  // happens to be generated is not evidence that a page changed.
+  const staticRoutes = ["/", "/studio", "/projects", "/signals", "/contact", "/press", "/cookies"]
+    .map((path) => ({ loc: absoluteUrl(path), lastmod: undefined }));
 
-  const [projects, signals] = await Promise.all([
-    listPublished("project"),
-    listPublished("signal"),
-  ]);
+  try {
+    // Local builds can run without a configured database. If the real
+    // database is configured but temporarily unavailable, do not replace
+    // the valid site map with a misleading, cacheable partial list.
+    const options = { throwOnError: Boolean(process.env.DATABASE_URL) };
+    const [projects, signals] = await Promise.all([
+      listPublished("project", options),
+      listPublished("signal", options),
+    ]);
 
-  const dynamicRoutes = [...projects, ...signals].map((entry) => ({
-    loc: `${SITE_URL}/${entry.kind === "project" ? "projects" : "signals"}/${entry.slug}`,
-    lastmod: entry.updatedAt ? new Date(entry.updatedAt).toISOString() : undefined,
-    changefreq: "monthly",
-    priority: "0.6",
-  }));
+    const dynamicRoutes = [...projects, ...signals]
+      .filter((entry) => entry.slug)
+      .map((entry) => ({
+        loc: absoluteUrl(`/${entry.kind}s/${entry.slug}`),
+        lastmod: entry.updatedAt?.toISOString(),
+      }));
 
-  const all = [...staticRoutes, ...dynamicRoutes];
+    const all = Array.from(new Map(
+      [...staticRoutes, ...dynamicRoutes].map((item) => [item.loc, item]),
+    ).values());
 
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${all
-  .map(
-    (u) => `  <url>
-    <loc>${escapeXml(u.loc)}</loc>
-${u.lastmod ? `    <lastmod>${u.lastmod}</lastmod>\n` : ""}    <changefreq>${u.changefreq}</changefreq>
-    <priority>${u.priority}</priority>
-  </url>`
-  )
-  .join("\n")}
+${all.map((item) => `  <url>
+    <loc>${escapeXml(item.loc)}</loc>${item.lastmod ? `\n    <lastmod>${item.lastmod}</lastmod>` : ""}
+  </url>`).join("\n")}
 </urlset>`;
 
-  return new Response(xml, {
-    headers: {
-      "Content-Type": "text/xml; charset=utf-8",
-      "Cache-Control": "public, max-age=0, must-revalidate",
-    },
-  });
+    return new Response(xml, {
+      headers: {
+        "Content-Type": "text/xml; charset=utf-8",
+        "Cache-Control": "public, max-age=0, must-revalidate",
+      },
+    });
+  } catch {
+    return new Response("Sitemap temporarily unavailable", {
+      status: 503,
+      headers: { "Cache-Control": "no-store", "Retry-After": "300" },
+    });
+  }
 }
 
 function escapeXml(s: string): string {

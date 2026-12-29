@@ -1,56 +1,130 @@
-import Script from "next/script";
+"use client";
 
-/**
- * GA4 with Consent Mode v2.
- * - Necessary always granted (site + admin login)
- * - Analytics denied by default, granted only after user consents via CookieConsent
- * - No 0-cookie option: necessary is always on
- */
+import { useEffect } from "react";
+import { usePathname } from "next/navigation";
+import {
+  CONSENT_KEY,
+  GA_ID,
+  createAnalyticsTracker,
+  parseConsent,
+  isPublicAnalyticsPath,
+  validateConsent,
+} from "@/lib/analytics/tracking";
+
+type AnalyticsWindow = Window & {
+  dataLayer?: unknown[];
+  gtag?: (...args: unknown[]) => void;
+  [key: `ga-disable-${string}`]: boolean | undefined;
+};
+
+let tracker: ReturnType<typeof createAnalyticsTracker> | undefined;
+
+function browserTracker() {
+  if (tracker) return tracker;
+  const w = window as unknown as AnalyticsWindow;
+  tracker = createAnalyticsTracker(GA_ID, {
+    origin: w.location.origin,
+    referrer: document.referrer,
+    title: () => document.title,
+    prepareQueue() {
+      w.dataLayer ??= [];
+      // The vendor queue expects the arguments object used in the official snippet.
+      w.gtag ??= function () { w.dataLayer!.push(arguments); };
+    },
+    command(...args) { w.gtag?.(...args); },
+    setDisabled(disabled) { w[`ga-disable-${GA_ID}`] = disabled; },
+    loadTag(id) {
+      const tag = document.createElement("script");
+      tag.id = "srx-ga4";
+      tag.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`;
+      tag.async = true;
+      document.head.appendChild(tag);
+    },
+    clearCookies() {
+      // Remove the analytics cookies on revocation; never remove login or consent cookies.
+      for (const name of document.cookie.split(";").map((cookie) => cookie.trim().split("=")[0])) {
+        if (name === "_ga" || name.startsWith("_ga_")) {
+          document.cookie = `${name}=; Max-Age=0; path=/; SameSite=Lax; Secure`;
+          document.cookie = `${name}=; Max-Age=0; path=/; domain=spectrerex.com; SameSite=Lax; Secure`;
+        }
+      }
+    },
+  });
+  return tracker;
+}
+
+function readConsent(): boolean {
+  try {
+    return parseConsent(localStorage.getItem(CONSENT_KEY))?.analytics === true;
+  } catch {
+    return false;
+  }
+}
+
+/** Basic Consent Mode v2, mounted only by the public-site layout. */
 export function GoogleAnalytics() {
-  const id = (process.env.NEXT_PUBLIC_GA_ID?.trim() || "G-DELZZBKLTV").trim();
-  if (!id) return null;
+  const pathname = usePathname();
 
-  return (
-    <>
-      <Script
-        src={`https://www.googletagmanager.com/gtag/js?id=${id}`}
-        strategy="afterInteractive"
-      />
-      <Script id="ga4-consent-default" strategy="beforeInteractive">
-        {`
-          window.dataLayer = window.dataLayer || [];
-          function gtag(){dataLayer.push(arguments);}
-          window.gtag = gtag;
-          gtag('consent', 'default', {
-            ad_storage: 'denied',
-            ad_user_data: 'denied',
-            ad_personalization: 'denied',
-            analytics_storage: 'denied',
-            functionality_storage: 'granted',
-            personalization_storage: 'denied',
-            security_storage: 'granted'
-          });
-          try {
-            var raw = localStorage.getItem('srx:cookie-consent');
-            if (raw) {
-              var c = JSON.parse(raw);
-              if (c && c.analytics) {
-                gtag('consent', 'update', {
-                  analytics_storage: 'granted'
-                });
-              }
-            }
-          } catch(e) {}
-        `}
-      </Script>
-      <Script id="ga4-init" strategy="afterInteractive">
-        {`
-          gtag('js', new Date());
-          gtag('config', '${id}', {
-            anonymize_ip: true
-          });
-        `}
-      </Script>
-    </>
-  );
+  useEffect(() => {
+    const current = browserTracker();
+    current.setConsent(readConsent());
+    current.setPath(window.location.pathname);
+    const consentChanged = (event: Event) => {
+      const consent = (event as CustomEvent<unknown>).detail;
+      // Validate the same record format as persisted consent, never truthy strings.
+      current.setConsent(validateConsent(consent)?.analytics === true);
+    };
+    const storageChanged = (event: StorageEvent) => {
+      if (event.key === CONSENT_KEY || event.key === null) current.setConsent(readConsent());
+    };
+    // Before browser history restores a private screen, disable the measurement ID.
+    const historyChanged = () => {
+      // Stop on a private history entry immediately. Public views are measured
+      // after the React route commits instead of using a possibly stale title.
+      if (!isPublicAnalyticsPath(window.location.pathname)) current.setPath(null);
+    };
+    const pageHidden = () => current.setPath(null);
+    const pageRestored = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      current.setConsent(readConsent());
+      current.setPath(window.location.pathname);
+    };
+    // The Navigation API sees same-document navigations before the route changes;
+    // use it where supported to stop collection before entering a private area.
+    const navigation = (window as Window & { navigation?: EventTarget }).navigation;
+    const aboutToNavigate = (event: Event) => {
+      const destination = (event as Event & { destination?: { url: string } }).destination;
+      if (!destination) return;
+      const url = new URL(destination.url);
+      if (url.origin !== window.location.origin || !isPublicAnalyticsPath(url.pathname)) {
+        current.setPath(null);
+      }
+    };
+    navigation?.addEventListener("navigate", aboutToNavigate);
+    window.addEventListener("pagehide", pageHidden);
+    window.addEventListener("pageshow", pageRestored);
+    window.addEventListener("srx:consent", consentChanged);
+    window.addEventListener("storage", storageChanged);
+    window.addEventListener("popstate", historyChanged);
+    return () => {
+      window.removeEventListener("srx:consent", consentChanged);
+      window.removeEventListener("storage", storageChanged);
+      window.removeEventListener("popstate", historyChanged);
+      window.removeEventListener("pagehide", pageHidden);
+      window.removeEventListener("pageshow", pageRestored);
+      navigation?.removeEventListener("navigate", aboutToNavigate);
+      current.setPath(null);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isPublicAnalyticsPath(pathname)) {
+      browserTracker().setPath(null);
+      return;
+    }
+    // Measure the committed page, not Next's intermediate history changes.
+    const frame = window.requestAnimationFrame(() => browserTracker().setPath(pathname));
+    return () => window.cancelAnimationFrame(frame);
+  }, [pathname]);
+  return null;
 }

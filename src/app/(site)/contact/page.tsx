@@ -11,9 +11,9 @@ import { SubscribeForm } from "@/components/sections/SubscribeForm";
 import { DragonMark } from "@/components/svg/DragonMark";
 
 export const metadata: Metadata = {
-  title: "Contact — Hire an Indie Game Studio",
+  title: "Contact — Game Development, Art & Web Projects",
   description:
-    "Hire Spectre Rex — an independent game development studio in Gurugram, India. Tell us about your game, project, or idea. The dragon reads every line.",
+    "Contact our independent creative studio in Gurugram, India, for game development, game art and creative direction, UI/UX or web development enquiries.",
   alternates: { canonical: "/contact" },
 };
 
@@ -35,8 +35,8 @@ export default function ContactPage() {
                 Have something worth saying?
               </p>
               <p className="mt-5 max-w-xl text-base leading-relaxed text-paper/60 md:text-lg">
-                Have a project, an idea, or just want to talk games? The
-                dragon reads every line.
+                Have a game prototype, an art brief, a website or a collaboration
+                in mind? Tell us what you’re making. The dragon reads every line.
               </p>
             </Reveal>
             <Reveal delay={1.05} scroll={false}>

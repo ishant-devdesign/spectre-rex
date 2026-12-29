@@ -1,3 +1,6 @@
+import type { Metadata } from "next";
+import type { PublicEntry } from "@/lib/entries";
+
 /**
  * Canonical site identity, shared by metadata, robots, sitemap and
  * structured data so they can never drift apart.
@@ -9,7 +12,7 @@
 export const SITE_URL = "https://spectrerex.com";
 export const SITE_NAME = "Spectre Rex Studios";
 export const SITE_DESCRIPTION =
-  "Spectre Rex Studios is an independent game studio in Gurugram, India — crafting memorable games and digital experiences, bold ideas built pixel by pixel.";
+  "Independent game development studio in Gurugram, India. Spectre Rex Studios creates games and prototypes, game art, UI/UX and web experiences.";
 export const SITE_LOCALE = "en_IN";
 export const SITE_EMAIL = "hello@spectrerex.com";
 
@@ -17,4 +20,50 @@ export const SITE_EMAIL = "hello@spectrerex.com";
 export function absoluteUrl(pathOrUrl: string): string {
   if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
   return `${SITE_URL}${pathOrUrl.startsWith("/") ? "" : "/"}${pathOrUrl}`;
+}
+
+
+/** One description per public entry, using only content the reader can see. */
+export function entryDescription(entry: PublicEntry): string {
+  const description = (entry.summary.trim() || entry.subtitle.trim()).replace(/\s+/g, " ");
+  if (description) return description;
+  const title = entry.title.trim() || `${entry.kind === "project" ? "Project" : "Signal"} ${entry.code}`;
+  return entry.kind === "project"
+    ? `${title} — a published project by ${SITE_NAME}.`
+    : `${title} — a studio update from ${SITE_NAME}.`;
+}
+
+/** These are public concept and editorial pages, not packaged game releases. */
+export function entryMetadata(entry: PublicEntry): Metadata {
+  const title = entry.title.trim() ||
+    `${entry.kind === "project" ? "Project" : "Signal"} ${entry.code}`;
+  const description = entryDescription(entry);
+  const url = absoluteUrl(`/${entry.kind}s/${entry.slug}`);
+  const image = absoluteUrl(entry.heroImage ?? "/assets/og.png");
+  const imageAlt = entry.heroImage ? title : SITE_NAME;
+  const commonOg = {
+    url, title, description, siteName: SITE_NAME, locale: SITE_LOCALE,
+    images: [{ url: image, alt: imageAlt }],
+  };
+
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: entry.kind === "signal"
+      ? {
+          ...commonOg, type: "article",
+          ...(entry.publishedOn ? { publishedTime: entry.publishedOn } : {}),
+          modifiedTime: entry.updatedAt.toISOString(),
+        }
+      : { ...commonOg, type: "website" },
+    twitter: {
+      card: "summary_large_image", title, description, images: [image],
+    },
+  };
+}
+
+/** JSON-LD embedded in a script must not interpret content as HTML. */
+export function serializeJsonLd(value: object): string {
+  return JSON.stringify(value).replace(/</g, "\\u003c");
 }

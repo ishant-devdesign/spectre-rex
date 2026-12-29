@@ -1,3 +1,4 @@
+import { GA_ID } from "@/lib/analytics/tracking";
 import type { Metadata } from "next";
 import { Reveal, Words } from "@/components/motion/bits";
 import { PixelTag, SectionHead } from "@/components/ui/chrome";
@@ -55,14 +56,14 @@ export default function CookiesPage() {
                 <div className="border border-ink/10 p-6">
                   <h3 className="font-display text-[1.25rem] font-bold tracking-[-0.02em]">Analytics — optional</h3>
                   <p className="mt-3 text-[15px] leading-relaxed text-ink/60">
-                    Google Analytics 4 — ID <code className="font-pixel text-[12px]">G-DELZZBKLTV</code>. We use Consent Mode v2:
-                    analytics storage is <code className="font-pixel text-[12px]">denied</code> by default and only set to{" "}
+                    Google Analytics 4 — ID <code className="font-pixel text-[12px]">{GA_ID}</code>. We use Consent Mode v2:
+                    the analytics tag is not loaded before you give consent. Analytics storage is <code className="font-pixel text-[12px]">denied</code> by default and only set to{" "}
                     <code className="font-pixel text-[12px]">granted</code> after you accept analytics in the banner. No ad
                     storage, no ad personalization — ever.
                   </p>
                   <ul className="mt-4 list-disc space-y-1 pl-5 text-[14px] text-ink/60">
                     <li>
-                      <code className="font-pixel text-[12px]">_ga, _ga_*</code> — GA4, 1 year, anonymized IP
+                      <code className="font-pixel text-[12px]">_ga, _ga_*</code> — GA4, up to 1 year; deleted on withdrawal of analytics consent
                     </li>
                     <li>We do not use ad cookies, marketing cookies, or third-party trackers beyond GA4.</li>
                   </ul>

@@ -34,6 +34,7 @@ const DISCIPLINE_CARDS: GameCardData[] = DISCIPLINES.map((d) => ({
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
+  title: { absolute: "Spectre Rex Studios | Independent Game Development Studio, India" },
   alternates: { canonical: "/" },
 };
 
@@ -62,7 +63,7 @@ export default async function HomePage() {
           <div className="animate-hero-zoom absolute inset-0">
             <Image
               src="/assets/img/hero.jpg"
-              alt="Spectre Rex Studios — pixel-art game world by an independent game studio in Gurugram, India"
+              alt=""
               fill
               priority
               sizes="100vw"
@@ -109,15 +110,15 @@ export default async function HomePage() {
           <div className="mt-12 flex flex-wrap items-end justify-between gap-x-16 gap-y-10">
             <Reveal delay={1.15} scroll={false} className="max-w-xl">
               <p className="text-base leading-relaxed text-paper/65 md:text-lg">
-                Spectre Rex Studios is an independent game studio crafting
-                memorable games and digital experiences — bold ideas, built
-                pixel by pixel.
+                Spectre Rex Studios is an independent game development and
+                creative studio in Gurugram, India. We build games, game art,
+                interfaces and web experiences — bold ideas, built pixel by pixel.
               </p>
             </Reveal>
             <Reveal delay={1.3} scroll={false}>
               <div className="flex flex-wrap gap-4">
                 <Button href="/studio" variant="light">
-                  Explore the studio
+                  Explore our studio
                 </Button>
                 <Button href="/projects" variant="outline-dark">
                   See our work
@@ -167,10 +168,13 @@ export default async function HomePage() {
             />
             <Reveal delay={0.15} className="mt-12 max-w-2xl">
               <p className="text-[16.5px] leading-relaxed text-ink/60">
-                Spectre Rex is built on a simple belief: the best worlds are
-                assembled one deliberate pixel at a time. No filler, no
-                factory-line games — just tight design, sharp craft, and an
-                obsession with the details most people never notice.
+                We develop our own games and collaborate on game development,
+                art direction, UI/UX and web projects. Whether it’s a playable
+                prototype, a game interface or an interactive website, we care
+                about the details most people never notice.{" "}
+                <TransitionLink href="/studio" className="font-semibold text-ink underline decoration-spectre/50 underline-offset-4 hover:text-spectre">
+                  Meet the team and explore our services.
+                </TransitionLink>
               </p>
             </Reveal>
           </div>
@@ -216,8 +220,8 @@ export default async function HomePage() {
           />
           <Reveal delay={0.1} className="mt-8 max-w-xl">
             <p className="text-[15.5px] leading-relaxed text-paper/55">
-              Abstract concept explorations — the real projects stay under
-              wraps.
+              Art studies, prototypes and concept explorations from our indie
+              game studio. These are work-in-progress glimpses, not game releases.
             </p>
           </Reveal>
           <div className="mt-16 grid gap-10 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
@@ -337,7 +341,7 @@ export default async function HomePage() {
             <Parallax from={-8} to={8} className="absolute inset-[-10%]">
               <Image
                 src="/assets/img/studio.jpg"
-                alt="Inside the Spectre Rex game development studio in Gurugram — a dark workspace under blue light"
+                alt=""
                 fill
                 sizes="100vw"
                 className="object-cover opacity-70"

@@ -9,9 +9,9 @@ import { PixelEgg } from "@/components/ui/PixelEgg";
 import { PageHero } from "@/components/sections/PageHero";
 
 export const metadata: Metadata = {
-  title: "Game Projects & Concepts",
+  title: "Indie Game Projects & Concept Art",
   description:
-    "Spectre Rex game projects — abstract concept explorations and in-development games from our independent studio in Gurugram, India.",
+    "Explore game projects, prototypes and concept art published by Spectre Rex Studios, an independent game development studio in Gurugram, India.",
   alternates: { canonical: "/projects" },
 };
 
@@ -28,8 +28,12 @@ export default async function ProjectsPage() {
         <div className="mt-12 flex flex-wrap items-end justify-between gap-10">
           <Reveal delay={0.9} scroll={false} className="max-w-xl">
             <p className="text-base leading-relaxed text-paper/65 md:text-lg">
-              Concepts, prototypes and in-development games. Drafts stay hidden, published work
-              appears here.
+              Explore published game concepts, prototypes and work-in-development
+              from our indie studio. These entries show the creative work we
+              can share, not a catalogue of released games.{" "}
+              <TransitionLink href="/studio" className="text-paper underline decoration-spectre/60 underline-offset-4 hover:text-spectre">
+                Learn about our studio and services.
+              </TransitionLink>
             </p>
           </Reveal>
           <Reveal delay={1.05} scroll={false}>

@@ -10,9 +10,9 @@ import { ListRow } from "@/components/sections/ListRow";
 import { TransitionLink } from "@/components/transition/TransitionLink";
 
 export const metadata: Metadata = {
-  title: "Game Development Studio in Gurugram, India",
+  title: "Game Development and Creative Services in Gurugram",
   description:
-    "Spectre Rex is an independent game development studio in Gurugram (Gurgaon), India — crafting original games, game art, and digital experiences.",
+    "Meet the independent team in Gurugram (Gurgaon), India. Explore game development, game art and creative direction, UI/UX and web development services.",
   alternates: { canonical: "/studio" },
 };
 
@@ -44,10 +44,10 @@ export default function StudioPage() {
             <Reveal delay={0.9} scroll={false}>
               <p className="max-w-xl text-base leading-relaxed text-paper/65 md:text-lg">
                 We’re Spectre Rex — an independent game development studio in
-                Gurugram (Gurgaon), India. We build original games, game art,
-                and the strange digital experiences between them. Founded in
-                2026, we’re a small team with a long attention span and a
-                fondness for the strange.
+                Gurugram (Gurgaon), India. We build original games, game art
+                and interactive digital experiences, and work with collaborators
+                across game development, art direction and web projects.
+                Founded in 2026, we’re a small team with a fondness for the strange.
               </p>
             </Reveal>
             <Reveal delay={1.05} scroll={false}>
@@ -71,7 +71,7 @@ export default function StudioPage() {
         <div className="mx-auto grid max-w-[1440px] gap-12 px-5 py-24 md:grid-cols-12 md:px-10 md:py-36">
           <div className="md:col-span-3">
             <Reveal>
-              <PixelTag>The brief history / 01</PixelTag>
+              <PixelTag>Our disciplines / 01</PixelTag>
             </Reveal>
           </div>
           <div className="md:col-span-9">
@@ -85,27 +85,35 @@ export default function StudioPage() {
             <div className="mt-12 grid gap-8 md:grid-cols-2">
               <Reveal>
                 <p className="text-[16px] leading-relaxed text-ink/60">
-                  We’re a small indie studio with a fondness for strange ideas —
-                  building games, interactive experiences, and the worlds
-                  between them. Every project starts as a handful of pixels and
-                  a question nobody asked.
+                  <strong className="font-semibold text-ink">Game development and art direction.</strong>{" "}
+                  From game prototypes and gameplay systems to visual identity,
+                  game art and key art, we work across code and creative direction.
+                  Every project starts with a question nobody asked.
                 </p>
               </Reveal>
               <Reveal delay={0.12}>
                 <p className="text-[16px] leading-relaxed text-ink/60">
-                  The best worlds are assembled one deliberate pixel at a time.
-                  No filler, no factory-line games — just tight design, sharp
-                  craft, and a mascot that refuses to let you near the egg.
+                  <strong className="font-semibold text-ink">UI/UX and web development.</strong>{" "}
+                  We design game interfaces, HUDs and menus, as well as
+                  responsive websites, frontend systems and interactive digital
+                  experiences. No filler — just sharp craft and deliberate details.
                 </p>
               </Reveal>
             </div>
 
-            <Reveal delay={0.2} className="mt-10">
+            <Reveal delay={0.2} className="mt-10 flex flex-wrap gap-x-6 gap-y-4">
               <TransitionLink
                 href="/projects"
                 className="group inline-flex items-center gap-2 font-pixel text-[11px] tracking-[0.28em] text-spectre uppercase transition-colors hover:text-ink"
               >
-                See our game development work
+                See our game concepts
+                <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              </TransitionLink>
+              <TransitionLink
+                href="/contact"
+                className="group inline-flex items-center gap-2 font-pixel text-[11px] tracking-[0.28em] text-spectre uppercase transition-colors hover:text-ink"
+              >
+                Discuss your project
                 <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </TransitionLink>
             </Reveal>

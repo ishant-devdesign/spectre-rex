@@ -7,6 +7,7 @@ import { Nav } from "@/components/layout/Nav";
 import { Footer } from "@/components/layout/Footer";
 import { Grain } from "@/components/ui/Grain";
 import { StructuredData } from "@/components/seo/StructuredData";
+import { GoogleAnalytics } from "@/components/seo/GoogleAnalytics";
 import { CookieConsent } from "@/components/ui/CookieConsent";
 
 /**
@@ -37,6 +38,7 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
         </div>
       </PremiumLoaderProvider>
       <Grain />
+      <GoogleAnalytics />
       <CookieConsent />
     </>
   );

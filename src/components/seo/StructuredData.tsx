@@ -1,22 +1,32 @@
-import { SITE_DESCRIPTION, SITE_EMAIL, SITE_NAME, SITE_URL } from "@/lib/seo";
+import {
+  absoluteUrl,
+  entryDescription,
+  serializeJsonLd,
+  SITE_DESCRIPTION,
+  SITE_EMAIL,
+  SITE_NAME,
+  SITE_URL,
+} from "@/lib/seo";
+import type { PublicEntry } from "@/lib/entries";
 
-/**
- * JSON-LD for the studio's public face.
- *
- * Two graphs, both page-independent so they belong on every route:
- *   - Organization  — identity, so Google can attach the name, logo and
- *                     sameAs profiles to the entity rather than to a page.
- *   - WebSite       — enables the sitelinks search box when the site ranks
- *                     for its own name.
- *
- * Rendered in the (site) layout only, never /admin.
- */
+function JsonLd({ value }: { value: object }) {
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(value) }}
+    />
+  );
+}
+
+/** Public studio identity, rendered only in the marketing layout. */
 export function StructuredData() {
   const organization = {
     "@context": "https://schema.org",
     "@type": "Organization",
     "@id": `${SITE_URL}/#organization`,
     name: SITE_NAME,
+    alternateName: "Spectre Rex",
+    legalName: "Spectre Rex Studios Private Limited",
     url: SITE_URL,
     logo: `${SITE_URL}/assets/Logo.svg`,
     description: SITE_DESCRIPTION,
@@ -30,8 +40,13 @@ export function StructuredData() {
     },
     telephone: "+91 721 070 7703",
     foundingDate: "2026",
-    // sameAs is intentionally empty until the social profiles exist; fill
-    // with the real URLs once Instagram / YouTube / X / LinkedIn are live.
+    contactPoint: {
+      "@type": "ContactPoint",
+      contactType: "business inquiries",
+      email: "work@spectrerex.com",
+    },
+    knowsAbout: ["Game Development", "Game Art", "Art Direction", "UI/UX Design", "Web Development"],
+    // Add verified social profile URLs when the studio publishes them.
   };
 
   const website = {
@@ -39,6 +54,7 @@ export function StructuredData() {
     "@type": "WebSite",
     "@id": `${SITE_URL}/#website`,
     name: SITE_NAME,
+    alternateName: "Spectre Rex",
     url: SITE_URL,
     description: SITE_DESCRIPTION,
     publisher: { "@id": `${SITE_URL}/#organization` },
@@ -46,14 +62,52 @@ export function StructuredData() {
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(organization) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(website) }}
-      />
+      <JsonLd value={organization} />
+      <JsonLd value={website} />
+    </>
+  );
+}
+
+/** Signals are editorial articles; a concept project is only a CreativeWork. */
+export function EntryStructuredData({ entry }: { entry: PublicEntry }) {
+  const isSignal = entry.kind === "signal";
+  const section = isSignal ? "Signals" : "Projects";
+  const indexUrl = absoluteUrl(`/${entry.kind}s`);
+  const url = absoluteUrl(`/${entry.kind}s/${entry.slug}`);
+  const title = entry.title.trim() || `${isSignal ? "Signal" : "Project"} ${entry.code}`;
+  const organization = { "@id": `${SITE_URL}/#organization` };
+  const content = {
+    "@context": "https://schema.org",
+    "@type": isSignal ? "BlogPosting" : "CreativeWork",
+    "@id": `${url}#content`,
+    url,
+    name: title,
+    description: entryDescription(entry),
+    mainEntityOfPage: { "@type": "WebPage", "@id": url },
+    dateModified: entry.updatedAt.toISOString(),
+    ...(entry.heroImage ? { image: absoluteUrl(entry.heroImage) } : {}),
+    ...(isSignal ? {
+      headline: title,
+      author: organization,
+      publisher: organization,
+      ...(entry.publishedOn ? { datePublished: entry.publishedOn } : {}),
+    } : { creator: organization }),
+  };
+
+  const breadcrumbs = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+      { "@type": "ListItem", position: 2, name: section, item: indexUrl },
+      { "@type": "ListItem", position: 3, name: title, item: url },
+    ],
+  };
+
+  return (
+    <>
+      <JsonLd value={content} />
+      <JsonLd value={breadcrumbs} />
     </>
   );
 }

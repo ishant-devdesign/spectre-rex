@@ -23,6 +23,8 @@ export interface PublicEntry {
   dateLabel: string;
   featured: boolean;
   updatedAt: Date;
+  /** The actual publication date when recorded; not the last edit date. */
+  publishedOn?: string | null;
 }
 
 interface RawEntry extends Omit<PublicEntry, "blocks"> {
@@ -46,6 +48,7 @@ function fromSignal(row: SignalRow): RawEntry {
     dateLabel: row.dateLabel ?? "",
     featured: (row as any).featured ?? false,
     updatedAt: row.updatedAt,
+    publishedOn: row.publishedOn,
   };
 }
 
@@ -66,7 +69,10 @@ function fromProject(row: ProjectRow): RawEntry {
   };
 }
 
-export async function listPublished(kind: EntryKind): Promise<PublicEntry[]> {
+export async function listPublished(
+  kind: EntryKind,
+  options: { throwOnError?: boolean } = {},
+): Promise<PublicEntry[]> {
   try {
     const db = getDb();
     if (kind === "signal") {
@@ -85,6 +91,7 @@ export async function listPublished(kind: EntryKind): Promise<PublicEntry[]> {
     return rows.map(fromProject);
   } catch (error) {
     console.error(`[entries] list ${kind} failed:`, error);
+    if (options.throwOnError) throw error;
     return [];
   }
 }

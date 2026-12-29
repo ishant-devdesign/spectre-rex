@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { AdminDocumentLink } from "@/components/admin/AdminDocumentLink";
 import { redirect } from "next/navigation";
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { TeamRosterForm } from "@/components/admin/TeamRosterForm";
@@ -17,7 +17,7 @@ export default async function TeamSettingsPage() {
     <main className="mx-auto max-w-[1240px] px-5 py-10 md:px-10 md:py-14">
       <AdminHeader current="settings" />
       <div className="mt-10">
-        <Link href="/admin/settings" className="font-pixel text-[10px] tracking-widest text-spectre uppercase hover:text-paper">← Site settings</Link>
+        <AdminDocumentLink href="/admin/settings" className="font-pixel text-[10px] tracking-widest text-spectre uppercase hover:text-paper">← Site settings</AdminDocumentLink>
         <h1 className="mt-3 font-display text-[1.8rem] font-extrabold tracking-[-0.03em]">Team cards</h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-paper/55">
           Add and edit public profiles, change their order, and hide members without losing their card. Only visible members appear in Studio and the press kit. Keep this public-facing; don&apos;t add personal contact or private information.

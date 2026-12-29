@@ -28,3 +28,9 @@ Validated settings are persisted together; successful saves invalidate the publi
 ## Desktop-only administration
 
 Mobile browser user agents (including usual tablet UAs) are redirected to a branded desktop-required notice before reaching admin content. A client viewport gate also prevents mounting admin pages or login forms below 1024 CSS pixels; desktop-mode iPads that report the usual MacIntel/touch combination are restricted as well. The public site and authentication callbacks are unaffected. Device detection is only a UX restriction, not an authorization boundary; the original middleware, trusted server actions and Supabase checks remain necessary.
+
+## Editing safely
+
+Site Settings and Team cards use explicit save buttons. Neither form autosaves. When edits are pending (or an explicit save or share-image upload is in flight), the browser uses its standard unsaved-changes prompt for closing, refreshing, signing out and normal same-tab navigation. Settings links intentionally perform full document navigation so Back and the admin navigation links can use this native protection. Browser prompt wording varies. Opening a link in a new tab does not leave the original form. A successful save or Discard edits clears the guard. A brief desktop-window resize does not discard the draft.
+
+The Search preview and Social share preview are illustrative; both reflect the unsaved form values, and the social preview renders the configured raster image at a representative 1.91:1 crop. Missing or invalid/unavailable artwork is identified and falls back to the built-in image. Upload is optional and uses existing public Supabase media storage; it only prepares an image URL and does not automatically save the settings.

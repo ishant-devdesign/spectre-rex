@@ -31,10 +31,30 @@ export function ImageField({
   value,
   onChange,
   placeholder = "/assets/img/example.jpg",
+  id,
+  name,
+  disabled = false,
+  required = false,
+  maxLength,
+  rasterOnly = false,
+  showThumbnail = true,
+  describedBy,
+  invalid,
+  onUploadState,
 }: {
   value: string;
   onChange: (src: string) => void;
   placeholder?: string;
+  id?: string;
+  name?: string;
+  disabled?: boolean;
+  required?: boolean;
+  maxLength?: number;
+  rasterOnly?: boolean;
+  showThumbnail?: boolean;
+  describedBy?: string;
+  invalid?: boolean;
+  onUploadState?: (uploading: boolean) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,15 +65,18 @@ export function ImageField({
   const configured = Boolean(SUPABASE_URL);
 
   async function upload(file: File) {
+    if (disabled || busy) return;
     setError(null);
 
-    const problem = validateImage(file);
+    const problem = validateImage(file) || (rasterOnly && (file.type === "image/svg+xml" || !/\.(png|jpe?g|webp|avif|gif)$/i.test(file.name))
+      ? "Use a JPG, PNG, WebP, AVIF or GIF image for social sharing." : null);
     if (problem) {
       setError(problem);
       return;
     }
 
     setBusy(true);
+    onUploadState?.(true);
     try {
       const supabase = createClient();
       const key = storageKey(file.name);
@@ -90,6 +113,7 @@ export function ImageField({
       setError(cause instanceof Error ? cause.message : "Upload failed.");
     } finally {
       setBusy(false);
+      onUploadState?.(false);
       if (inputRef.current) inputRef.current.value = "";
     }
   }
@@ -98,6 +122,13 @@ export function ImageField({
     <div className="grid gap-2">
       <div className="flex gap-2">
         <input
+          id={id}
+          name={name}
+          required={required}
+          maxLength={maxLength}
+          disabled={disabled || busy}
+          aria-describedby={describedBy}
+          aria-invalid={invalid}
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
@@ -108,9 +139,9 @@ export function ImageField({
           ref={inputRef}
           id={inputId}
           type="file"
-          accept={ACCEPT_ATTRIBUTE}
+          accept={rasterOnly ? "image/jpeg,image/png,image/webp,image/avif,image/gif" : ACCEPT_ATTRIBUTE}
           className="sr-only"
-          disabled={!configured || busy}
+          disabled={!configured || busy || disabled}
           onChange={(event) => {
             const file = event.target.files?.[0];
             if (file) void upload(file);
@@ -126,13 +157,13 @@ export function ImageField({
           }
           onDragOver={(event) => {
             event.preventDefault();
-            if (configured && !busy) setDragging(true);
+            if (configured && !busy && !disabled) setDragging(true);
           }}
           onDragLeave={() => setDragging(false)}
           onDrop={(event) => {
             event.preventDefault();
             setDragging(false);
-            if (!configured || busy) return;
+            if (!configured || busy || disabled) return;
             const file = event.dataTransfer.files?.[0];
             if (file) void upload(file);
           }}
@@ -140,7 +171,7 @@ export function ImageField({
             dragging
               ? "border-spectre bg-spectre/10 text-spectre"
               : "border-paper/20 text-paper/50 hover:border-paper/45 hover:text-paper"
-          } ${!configured || busy ? "pointer-events-none opacity-40" : ""}`}
+          } ${!configured || busy || disabled ? "pointer-events-none opacity-40" : ""}`}
         >
           {busy ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -153,7 +184,7 @@ export function ImageField({
         </label>
       </div>
 
-      {value ? (
+      {value && showThumbnail ? (
         <div className="flex items-center gap-3">
           {/* Deliberately not next/image: this is a preview of an arbitrary
               user-entered path, and an unconfigured host would throw. */}
@@ -171,6 +202,7 @@ export function ImageField({
           </span>
           <button
             type="button"
+            disabled={disabled || busy}
             onClick={() => onChange("")}
             aria-label="Clear image"
             className="ml-auto shrink-0 text-paper/35 transition-colors duration-300 hover:text-paper"

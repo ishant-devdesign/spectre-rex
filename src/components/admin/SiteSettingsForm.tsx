@@ -2,6 +2,9 @@
 
 import { useState, useTransition, type FormEvent } from "react";
 import { Check, Globe, Mail, Save, Settings2, Share2 } from "lucide-react";
+import { useUnsavedChangesGuard } from "./useUnsavedChangesGuard";
+import { ImageField } from "./ImageField";
+import { SearchSharePreviews } from "./SearchSharePreviews";
 import { saveSiteSettings } from "@/app/(admin)/admin/settings/actions";
 import { SOCIAL_FIELDS, type SiteSettings, type SiteSettingKey, type SettingsErrors } from "@/lib/site-settings-model";
 
@@ -16,8 +19,11 @@ export function SiteSettingsForm({ initial, writable }: { initial: SiteSettings;
   const [message, setMessage] = useState("");
   const [success, setSuccess] = useState(false);
   const [pending, startTransition] = useTransition();
+  const [uploading, setUploading] = useState(false);
   const changed = Object.keys(values).some((key) => values[key as SiteSettingKey] !== baseline[key as SiteSettingKey]);
   const disabled = !writable || pending;
+  const saveDisabled = disabled || uploading;
+  useUnsavedChangesGuard(changed, pending, uploading);
   function change<K extends SiteSettingKey>(key: K, value: SiteSettings[K]) {
     setValues((previous) => ({ ...previous, [key]: value }));
     setErrors((previous) => ({ ...previous, [key]: undefined }));
@@ -42,7 +48,7 @@ export function SiteSettingsForm({ initial, writable }: { initial: SiteSettings;
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (disabled || !changed) return;
+    if (saveDisabled || !changed) return;
     const submitted = { ...values };
     startTransition(async () => {
       try {
@@ -66,6 +72,7 @@ export function SiteSettingsForm({ initial, writable }: { initial: SiteSettings;
 
   return (
     <form onSubmit={onSubmit} className="mt-8 space-y-5">
+      <p className="text-xs leading-relaxed text-paper/55">Edits are not saved automatically. Select Save settings to apply them to public pages.</p>
       <fieldset disabled={disabled} className="space-y-5">
         <section className="border border-paper/12 bg-white/[0.02] p-5 md:p-7">
           <h2 className="flex items-center gap-3 font-display text-lg font-bold"><Settings2 className="h-4 w-4 text-spectre" /> Public presentation</h2>
@@ -87,12 +94,17 @@ export function SiteSettingsForm({ initial, writable }: { initial: SiteSettings;
           <div className="mt-6 grid gap-6">
             {renderField("seoTitle", "Default search title / home title", "Keep this descriptive and relevant to the studio.", { max: 120 })}
             {renderField("seoDescription", "Default search description", "Used on pages without a custom description and in our default share preview.", { max: 320, multiline: true })}
-            {renderField("shareImage", "Default share image", "Use an existing /assets/ raster image or public HTTPS image URL. Article covers remain preferred.", { max: 2048 })}
-            <div className="min-w-0 border border-paper/10 bg-night p-4">
-              <p className="text-xs text-paper/40">Preview · spectrerex.com</p>
-              <p className="mt-1 break-words text-base font-semibold text-spectre">{values.seoTitle}</p>
-              <p className="mt-1 break-words text-sm leading-relaxed text-paper/65">{values.seoDescription}</p>
+            <div className="min-w-0 space-y-2">
+              <label htmlFor="settings-shareImage" className={labelClass}>Default share image</label>
+              <ImageField id="settings-shareImage" name="shareImage" value={values.shareImage}
+                onChange={(value) => change("shareImage", value)} onUploadState={setUploading}
+                placeholder="/assets/og.png" disabled={disabled} required maxLength={2048}
+                rasterOnly showThumbnail={false} invalid={Boolean(errors.shareImage)}
+                describedBy={`settings-shareImage-hint${errors.shareImage ? " settings-shareImage-error" : ""}`} />
+              <p id="settings-shareImage-hint" className="text-xs leading-relaxed text-paper/45">Enter an existing /assets/ raster path or public HTTPS image URL, or upload directly to public media storage. Uploading doesn&apos;t save your settings; article covers remain preferred.</p>
+              {errors.shareImage && <p id="settings-shareImage-error" role="alert" className="text-xs text-amber-300">{errors.shareImage}</p>}
             </div>
+            <SearchSharePreviews values={values} />
           </div>
         </section>
 
@@ -118,12 +130,12 @@ export function SiteSettingsForm({ initial, writable }: { initial: SiteSettings;
       <div className="flex flex-wrap items-center justify-between gap-4 border border-paper/12 bg-white/[0.02] p-4 md:p-5">
         <div className="min-w-0 flex-1">
           {message ? <p role="status" className={`flex items-start gap-2 text-sm ${success ? "text-spectre" : "text-amber-300"}`}>{success && <Check className="mt-0.5 h-4 w-4 shrink-0" />}<span>{message}</span></p>
-            : <p className="text-xs text-paper/45">{!writable ? "Saving is unavailable until storage is ready." : changed ? "Unsaved changes" : "All changes saved"}</p>}
+            : <p className="text-xs text-paper/45">{!writable ? "Saving is unavailable until storage is ready." : uploading ? "Image upload in progress" : pending ? "Saving changes…" : changed ? "Unsaved changes" : "All changes saved"}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={disabled || !changed} onClick={() => { setValues(baseline); setErrors({}); setMessage(""); setSuccess(false); }}
+          <button type="button" disabled={saveDisabled || !changed} onClick={() => { setValues(baseline); setErrors({}); setMessage(""); setSuccess(false); }}
             className="border border-paper/20 px-4 py-3 font-pixel text-[10px] tracking-[0.18em] text-paper/70 uppercase hover:border-paper disabled:opacity-40">Discard edits</button>
-          <button type="submit" disabled={disabled || !changed} className="inline-flex items-center gap-2 bg-spectre px-4 py-3 font-pixel text-[10px] tracking-[0.18em] text-night uppercase hover:bg-paper disabled:opacity-40"><Save className="h-4 w-4" /> {pending ? "Saving…" : "Save settings"}</button>
+          <button type="submit" disabled={saveDisabled || !changed} className="inline-flex items-center gap-2 bg-spectre px-4 py-3 font-pixel text-[10px] tracking-[0.18em] text-night uppercase hover:bg-paper disabled:opacity-40"><Save className="h-4 w-4" /> {pending ? "Saving…" : uploading ? "Uploading…" : "Save settings"}</button>
         </div>
       </div>
     </form>

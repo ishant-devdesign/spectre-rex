@@ -71,9 +71,12 @@ export function serializeJsonLd(value: object): string {
 
 /** Only explicitly editable public defaults. Canonical host, site identity,
  * indexing and the existing page-specific metadata stay independent. */
+export function defaultShareTitle(seoTitle: string): string {
+  return seoTitle === "Spectre Rex Studios | Independent Game Development Studio, India" ? SITE_NAME : seoTitle;
+}
+
 export function publicDefaultMetadata(settings: SiteSettings): Metadata {
-  const shareTitle = settings.seoTitle === "Spectre Rex Studios | Independent Game Development Studio, India"
-    ? SITE_NAME : settings.seoTitle;
+  const shareTitle = defaultShareTitle(settings.seoTitle);
   return {
     title: { default: settings.seoTitle, template: "%s — Spectre Rex Studios" },
     description: settings.seoDescription,

@@ -54,7 +54,7 @@ function secureUrl(value: string): URL | null {
   }
 }
 
-function validShareImage(value: string): boolean {
+export function validShareImage(value: string): boolean {
   // Accept the existing bundled/other public raster paths or a public HTTPS
   // image URL. No HTML, SVG, executable schemes, or ambiguous relative URLs.
   if (value.startsWith("/assets/")) return /^\/assets\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_.-]+\.(?:png|jpe?g|webp|avif|gif)$/i.test(value) && !value.includes("..");

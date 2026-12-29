@@ -3,6 +3,7 @@
 import { useState, useTransition, type FormEvent } from "react";
 import { ArrowDown, ArrowUp, Plus, Save, Sparkles, X } from "lucide-react";
 import { PixelGlyph } from "@/components/cards/GameCard";
+import { useUnsavedChangesGuard } from "./useUnsavedChangesGuard";
 import { saveTeamRoster } from "@/app/(admin)/admin/settings/team/actions";
 import { MAX_TEAM_MEMBERS, STAT_KEYS, TEAM_TEXT_LIMITS, suggestTeamStats, validateTeamRoster, type TeamRosterEntry, type TeamFieldErrors, type TeamTextKey } from "@/lib/team-model";
 
@@ -20,6 +21,7 @@ export function TeamRosterForm({ initial, initialRevision }: { initial: TeamRost
   const [pending, startTransition] = useTransition();
   const disabled = revision === null || pending;
   const changed = JSON.stringify(members) !== JSON.stringify(baseline);
+  useUnsavedChangesGuard(changed, pending);
 
   function change(id: string, patch: Partial<TeamRosterEntry>) {
     setMembers((previous) => previous.map((member) => member.id === id ? { ...member, ...patch } : member));
@@ -100,6 +102,7 @@ export function TeamRosterForm({ initial, initialRevision }: { initial: TeamRost
   const activeCount = members.filter((member) => member.active).length;
   return (
     <form onSubmit={save} className="mt-8 space-y-6">
+      <p className="text-xs leading-relaxed text-paper/55">Edits are not saved automatically. Select Save team to apply them to the public roster.</p>
       <fieldset disabled={disabled} className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-none border border-paper/12 bg-white/[0.02] p-4">
           <p className="text-sm text-paper/65"><strong className="text-paper">{activeCount}</strong> visible · {members.length - activeCount} hidden · {members.length} total</p>

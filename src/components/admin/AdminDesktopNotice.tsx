@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { AdminDocumentLink } from "./AdminDocumentLink";
 import { Monitor } from "lucide-react";
 import { DragonMark } from "@/components/svg/DragonMark";
 import { LogoMark } from "@/components/svg/LogoMark";
@@ -15,7 +15,7 @@ export function AdminDesktopNotice() {
         <p className="mt-6 font-pixel text-[10px] tracking-[0.28em] text-spectre uppercase">Desktop workspace</p>
         <h1 className="mt-3 font-display text-[clamp(1.75rem,5vw,2.4rem)] leading-[1.08] font-extrabold tracking-[-0.03em]">Admin is available on desktop.</h1>
         <p className="mt-4 text-sm leading-relaxed text-paper/60">Open the studio admin on a desktop or laptop with a browser window at least {ADMIN_MIN_WIDTH}px wide. The public website is still available on this device.</p>
-        <Link href="/" className="mt-8 inline-flex border border-paper/25 px-4 py-3 font-pixel text-[10px] tracking-[0.18em] text-paper uppercase transition-colors hover:border-spectre hover:text-spectre">Back to website</Link>
+        <AdminDocumentLink href="/" className="mt-8 inline-flex border border-paper/25 px-4 py-3 font-pixel text-[10px] tracking-[0.18em] text-paper uppercase transition-colors hover:border-spectre hover:text-spectre">Back to website</AdminDocumentLink>
       </div>
     </main>
   );

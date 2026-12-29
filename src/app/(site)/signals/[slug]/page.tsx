@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getPublishedBySlug, listPublished, neighbours } from "@/lib/entries";
+import { getSiteSettings } from "@/lib/site-settings";
 import { entryMetadata } from "@/lib/seo";
 import { numberedSignalArchive } from "@/lib/signal-archive";
 import { EntryStructuredData } from "@/components/seo/StructuredData";
@@ -18,7 +19,7 @@ export async function generateMetadata({
   const { slug } = await params;
   const entry = await getPublishedBySlug("signal", slug);
   if (!entry) return {};
-  return entryMetadata(entry);
+  return entryMetadata(entry, (await getSiteSettings()).shareImage);
 }
 
 export default async function SignalArticlePage({
@@ -32,14 +33,15 @@ export default async function SignalArticlePage({
   const entry = await getPublishedBySlug("signal", slug);
   if (!entry) notFound();
 
-  const numbered = numberedSignalArchive(await listPublished("signal"));
+  const [all, settings] = await Promise.all([listPublished("signal"), getSiteSettings()]);
+  const numbered = numberedSignalArchive(all);
   const signalNumber = numbered.find((item) => item.entry.id === entry.id)?.number;
   const { previous, next } = neighbours(numbered.map((item) => item.entry), slug);
 
   return (
     <>
       <EntryStructuredData entry={entry} />
-      <EntryArticle entry={entry} previous={previous} next={next} signalNumber={signalNumber} />
+      <EntryArticle entry={entry} previous={previous} next={next} signalNumber={signalNumber} showSignalDates={settings.showSignalDates} />
     </>
   );
 }

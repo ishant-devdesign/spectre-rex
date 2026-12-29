@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { getEntry, type EntryKind } from "../../../actions";
+import { getSiteSettings } from "@/lib/site-settings";
 import { EntryArticle } from "@/components/content/EntryArticle";
 import { PreviewFrame } from "@/components/admin/PreviewFrame";
 import { displayedSignalDate } from "@/lib/entry-publication";
@@ -18,6 +19,7 @@ export default async function PreviewPage({
   const entry = await getEntry(kind as EntryKind, id).catch(() => null);
   if (!entry) notFound();
 
+  const settings = await getSiteSettings();
   const previewEntry = {
     id: entry.id,
     kind: entry.kind,
@@ -50,7 +52,7 @@ export default async function PreviewPage({
       </div>
 
       <PreviewFrame>
-        <EntryArticle entry={previewEntry} chrome={false} />
+        <EntryArticle entry={previewEntry} chrome={false} showSignalDates={settings.showSignalDates} />
       </PreviewFrame>
     </div>
   );

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { listPublished } from "@/lib/entries";
+import { getSiteSettings } from "@/lib/site-settings";
 import { Reveal } from "@/components/motion/bits";
 import { SignalArchive } from "@/components/sections/SignalArchive";
 import { PageHero } from "@/components/sections/PageHero";
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function SignalsPage() {
-  const entries = await listPublished("signal");
+  const [entries, settings] = await Promise.all([listPublished("signal"), getSiteSettings()]);
 
   return (
     <>
@@ -31,7 +32,7 @@ export default async function SignalsPage() {
         </Reveal>
       </PageHero>
 
-      <SignalArchive entries={entries} />
+      <SignalArchive entries={entries} showSignalDates={settings.showSignalDates} />
     </>
   );
 }

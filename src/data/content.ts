@@ -63,45 +63,8 @@ export const DISCIPLINES: Discipline[] = [
   },
 ];
 
-export interface TeamMember {
-  initials: string;
-  name: string;
-  role: string;
-  description: string;
-  stats: { DESIGN: number; CODE: number; DRAGON: number };
-  flavor: string;
-  seed: number;
-}
-
-export const TEAM: TeamMember[] = [
-  {
-    initials: "IK",
-    name: "Ishant Kumar",
-    role: "Lead Creative / Frontend",
-    description: "Leads visual identity, creative direction and frontend.",
-    stats: { DESIGN: 5, CODE: 4, DRAGON: 5 },
-    flavor: "Speaks fluent pixel.",
-    seed: 777,
-  },
-  {
-    initials: "AM",
-    name: "Amul",
-    role: "Game Developer",
-    description: "Builds gameplay systems and the logic that makes worlds move.",
-    stats: { DESIGN: 3, CODE: 5, DRAGON: 3 },
-    flavor: "Makes the pixels move.",
-    seed: 901,
-  },
-  {
-    initials: "SU",
-    name: "Sushant",
-    role: "Game Developer",
-    description: "Writes code, tames bugs, and keeps the builds green.",
-    stats: { DESIGN: 3, CODE: 5, DRAGON: 4 },
-    flavor: "Ships it when it's ready.",
-    seed: 902,
-  },
-];
+// Team roster’s original defaults live alongside validation; keep the old exports compatible.
+export { TEAM, type TeamMember } from "@/lib/team-model";
 
 export const PROCESS = [
   {

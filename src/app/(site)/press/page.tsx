@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { Download, Mail } from "lucide-react";
-import { STUDIO_META, TEAM } from "@/data/content";
+import { STUDIO_META } from "@/data/content";
+import { getPublicTeam } from "@/lib/team";
+import { teamNames } from "@/lib/team-model";
 import { getSiteSettings } from "@/lib/site-settings";
 import { Reveal, Words } from "@/components/motion/bits";
 import { PixelTag, SectionHead, Chip } from "@/components/ui/chrome";
@@ -99,7 +101,6 @@ const FACTS: { k: string; v: string }[] = [
   { k: "Status", v: "Independent" },
   { k: "Based", v: "Gurugram, Haryana, India" },
   { k: "CIN", v: "U58203HR2026PTC147441" },
-  { k: "Team", v: TEAM.map((m) => m.name).join(" · ") },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -147,9 +148,11 @@ const BOILERPLATE_LONG = [
   "Its mascot — a pixel dragon of unknown temperament — guards an egg of unspecified contents.",
 ];
 
+export const revalidate = 300;
+
 export default async function PressPage() {
-  const { pressEmail: PRESS_EMAIL } = await getSiteSettings();
-  const facts = [...FACTS, { k: "Press", v: PRESS_EMAIL }];
+  const [{ pressEmail: PRESS_EMAIL }, team] = await Promise.all([getSiteSettings(), getPublicTeam()]);
+  const facts = [...FACTS, { k: "Team", v: teamNames(team) }, { k: "Press", v: PRESS_EMAIL }];
   return (
     <>
       {/* ============================ HEADER ============================ */}

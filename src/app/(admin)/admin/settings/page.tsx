@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { SiteSettingsForm } from "@/components/admin/SiteSettingsForm";
@@ -31,6 +32,10 @@ export default async function SettingsPage() {
             : "Check the database connection and reload this page. The public site still has safe defaults; saving is unavailable."}</p>
         </div>
       )}
+      <Link href="/admin/settings/team" className="mt-8 block border border-paper/15 bg-white/[0.02] p-5 transition-colors hover:border-spectre">
+        <span className="font-display text-base font-semibold text-spectre">Manage team cards →</span>
+        <span className="mt-1 block text-sm text-paper/55">Edit member profiles, generate playful stats, reorder cards or hide members from the public Studio and press kit.</span>
+      </Link>
       <SiteSettingsForm initial={data.settings} writable={data.state === "ready"} />
     </main>
   );

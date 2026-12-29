@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import JSZip from "jszip";
 import { promises as fs } from "fs";
 import path from "path";
-import { TEAM } from "@/data/content";
+import { getPublicTeam } from "@/lib/team";
+import { teamNames } from "@/lib/team-model";
 import { getSiteSettings } from "@/lib/site-settings";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +13,7 @@ export const dynamic = "force-dynamic";
  * Used by /press page "Download all" button.
  */
 export async function GET() {
-  const {pressEmail} = await getSiteSettings();
+  const [{pressEmail}, team] = await Promise.all([getSiteSettings(), getPublicTeam()]);
   const zip = new JSZip();
 
   // Brand assets
@@ -59,7 +60,7 @@ Founded: 2026
 Status: Independent
 Based: Gurugram, Haryana, India
 CIN: U58203HR2026PTC147441
-Team: ${TEAM.map((member) => member.name).join(" · ")}
+Team: ${teamNames(team)}
 Press: ${pressEmail}
 Site: https://spectrerex.com
 
@@ -87,7 +88,7 @@ Contact: ${pressEmail}
     headers: {
       "Content-Type": "application/zip",
       "Content-Disposition": 'attachment; filename="spectre-rex-press-kit.zip"',
-      "Cache-Control": "public, max-age=3600",
+      "Cache-Control": "no-store",
     },
   });
 }

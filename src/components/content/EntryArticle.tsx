@@ -4,9 +4,11 @@ import { TransitionLink } from "@/components/transition/TransitionLink";
 import { Reveal } from "@/components/motion/bits";
 import { PageHero } from "@/components/sections/PageHero";
 import { BlockRenderer } from "@/components/content/BlockRenderer";
+import { SignalArtwork } from "@/components/sections/SignalArtwork";
+import { signalArtworkSource, visibleSignalDate } from "@/lib/signal-archive";
 import type { PublicEntry } from "@/lib/entries";
 
-function EndOfTransmission({ kind, code }: { kind: string; code: string }) {
+function EndOfTransmission({ kind, code }: { kind: string; code?: string }) {
   return (
     <div aria-hidden className="mt-20 flex items-center gap-4 border-t border-ink/10 pt-8">
       <span className="font-pixel text-[10px] tracking-[0.3em] text-ink/40 uppercase">
@@ -14,7 +16,7 @@ function EndOfTransmission({ kind, code }: { kind: string; code: string }) {
       </span>
       <span className="h-px flex-1 bg-ink/12" />
       <span className="font-pixel text-[10px] tracking-[0.3em] text-ink/30 uppercase">
-        {kind === "signal" ? "SIG" : "PRJ"} {code}
+        {kind === "signal" ? "SIG" : "PRJ"}{code ? ` ${code}` : ""}
       </span>
     </div>
   );
@@ -25,13 +27,21 @@ export function EntryArticle({
   previous,
   next,
   chrome = true,
+  signalNumber,
+  showSignalDates = false,
 }: {
   entry: PublicEntry;
   previous?: PublicEntry | null;
   next?: PublicEntry | null;
   chrome?: boolean;
+  signalNumber?: number;
+  showSignalDates?: boolean;
 }) {
-  const label = entry.kind === "signal" ? "SIGNAL" : "PROJECT";
+  const isSignal = entry.kind === "signal";
+  const label = isSignal ? "SIGNAL" : "PROJECT";
+  const displayCode = isSignal ? (signalNumber ? String(signalNumber) : undefined) : entry.code;
+  const heroSource = isSignal ? signalArtworkSource(entry.heroImage) : entry.heroImage;
+  const signalDate = isSignal ? visibleSignalDate(entry, showSignalDates) : null;
   const indexHref = entry.kind === "signal" ? "/signals" : "/projects";
 
   return (
@@ -55,9 +65,12 @@ export function EntryArticle({
             <Reveal delay={0.4} y={16} scroll={false} className="mt-12">
               <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
                 <span className="font-pixel text-[11px] tracking-[0.3em] text-paper/50 uppercase">
-                  {label} {entry.code}
+                  {label}{displayCode ? ` ${displayCode}` : ""}
                 </span>
-                {entry.dateLabel ? (
+                {signalDate && (
+                  <time dateTime={signalDate.iso} className="font-pixel text-[11px] tracking-[0.18em] text-paper/65">{signalDate.label}</time>
+                )}
+                {!isSignal && entry.dateLabel ? (
                   <span className="font-pixel text-[11px] tracking-[0.18em] text-paper/40">
                     {entry.dateLabel}
                   </span>
@@ -80,20 +93,24 @@ export function EntryArticle({
         }
       />
 
-      {entry.heroImage ? (
+      {heroSource ? (
         <section className="bg-paper">
           <div className="mx-auto max-w-[1440px] px-5 pt-16 md:px-10 md:pt-24">
             <Reveal y={28}>
-              <div className="relative aspect-[16/9] overflow-hidden bg-night">
-                <Image
-                  src={entry.heroImage}
-                  alt={entry.title}
-                  fill
-                  priority
-                  sizes="(min-width: 1440px) 1360px, 100vw"
-                  className="object-cover"
-                />
-              </div>
+              {isSignal ? (
+                <SignalArtwork title={entry.title} slug={entry.slug} number={signalNumber} source={heroSource} eager decorative={false} />
+              ) : (
+                <div className="relative aspect-[16/9] overflow-hidden bg-night">
+                  <Image
+                    src={heroSource}
+                    alt={entry.title}
+                    fill
+                    priority
+                    sizes="(min-width: 1440px) 1360px, 100vw"
+                    className="object-cover"
+                  />
+                </div>
+              )}
             </Reveal>
           </div>
         </section>
@@ -117,7 +134,7 @@ export function EntryArticle({
             </p>
           )}
 
-          <EndOfTransmission kind={entry.kind} code={entry.code} />
+          <EndOfTransmission kind={entry.kind} code={displayCode} />
         </div>
       </section>
 

@@ -84,15 +84,6 @@ export const TEAM: TeamMember[] = [
     seed: 777,
   },
   {
-    initials: "RA",
-    name: "Rashi",
-    role: "Graphic Design Intern",
-    description: "Designs graphics, social creatives and visual assets.",
-    stats: { DESIGN: 4, CODE: 2, DRAGON: 3 },
-    flavor: "New to the grid. Watch this space.",
-    seed: 888,
-  },
-  {
     initials: "AM",
     name: "Amul",
     role: "Game Developer",

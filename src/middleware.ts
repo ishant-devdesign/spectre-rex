@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { ADMIN_DESKTOP_REQUIRED_PATH, mobileAdminDestination } from "@/lib/admin-device";
 import { createServerClient } from "@supabase/ssr";
 import {
   SUPABASE_ANON_KEY,
@@ -14,6 +15,18 @@ import {
  */
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  // Device restrictions are UX only, applied before touching admin auth or
+  // content. Auth callbacks retain their original behavior; any redirect
+  // into the panel is guarded here on the next request.
+  const desktopDestination = mobileAdminDestination(pathname, request.headers.get("user-agent"));
+  if (desktopDestination) {
+    const url = request.nextUrl.clone();
+    url.pathname = desktopDestination;
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
+  if (pathname === ADMIN_DESKTOP_REQUIRED_PATH || pathname === `${ADMIN_DESKTOP_REQUIRED_PATH}/`) return NextResponse.next();
+
   let response = NextResponse.next({
     request: {
       headers: request.headers,

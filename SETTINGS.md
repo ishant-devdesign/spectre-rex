@@ -24,3 +24,7 @@ Validated settings are persisted together; successful saves invalidate the publi
 ## Verification
 
 `node --experimental-strip-types --test tests/site-settings.test.mjs` validates defaults, form normalization, field restrictions, safe fallback, metadata and singleton policy. `npm run typecheck` and `npm run build` verify the integrated application. A live database save can only be verified after the migration is authorized and applied.
+
+## Desktop-only administration
+
+Mobile browser user agents (including usual tablet UAs) are redirected to a branded desktop-required notice before reaching admin content. A client viewport gate also prevents mounting admin pages or login forms below 1024 CSS pixels; desktop-mode iPads that report the usual MacIntel/touch combination are restricted as well. The public site and authentication callbacks are unaffected. Device detection is only a UX restriction, not an authorization boundary; the original middleware, trusted server actions and Supabase checks remain necessary.

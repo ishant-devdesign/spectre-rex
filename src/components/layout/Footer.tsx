@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/Button";
 import { PixelTag } from "@/components/ui/chrome";
 import { LogoMark } from "@/components/svg/LogoMark";
 import { DragonMark } from "@/components/svg/DragonMark";
-import { CONTACTS } from "@/data/content";
+import { publicContacts } from "@/data/content";
+import { SOCIAL_FIELDS, type SiteSettings } from "@/lib/site-settings-model";
 import { openCookieSettings } from "@/components/ui/CookieConsent";
 
 const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
@@ -28,25 +29,10 @@ const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
       { label: "Contact", href: "/contact" },
     ],
   },
-  {
-    title: "CONNECT",
-    // Derived from CONTACTS so the footer cannot drift out of step with the
-    // contact page, which is what happened when both lists were hand-written.
-    links: CONTACTS.map((c) => ({
-      label: c.label.charAt(0) + c.label.slice(1).toLowerCase(),
-      href: `mailto:${c.email}`,
-    })),
-  },
 ];
 
-const SOCIALS = [
-  { label: "IG", name: "Instagram" },
-  { label: "YT", name: "YouTube" },
-  { label: "X", name: "X" },
-  { label: "in", name: "LinkedIn" },
-];
-
-export function Footer() {
+export function Footer({ settings }: { settings: SiteSettings }) {
+  const columns = [...COLUMNS, { title: "CONNECT", links: publicContacts(settings).map((c) => ({ label: c.label.charAt(0) + c.label.slice(1).toLowerCase(), href: `mailto:${c.email}` })) }];
   return (
     <footer className="relative overflow-hidden bg-night text-paper">
       <div className="bg-grid-night pointer-events-none absolute inset-0 opacity-45" />
@@ -80,16 +66,17 @@ export function Footer() {
             <div className="md:col-span-5">
               <LogoMark className="h-[34px] w-auto md:h-[42px]" />
               <p className="mt-6 max-w-xs text-[15px] leading-relaxed text-paper/55">
-                An independent game studio crafting memorable games and digital
-                experiences — bold ideas, built pixel by pixel.
+                {settings.footerTagline}
               </p>
               <div className="mt-8 flex gap-2.5">
-                {SOCIALS.map((s) => (
+                {SOCIAL_FIELDS.map((s) => (
                   <a
                     key={s.label}
-                    href="#"
-                    aria-label={`${s.name} — coming soon`}
-                    title="Coming soon"
+                    href={settings[s.key] || "#"}
+                    aria-label={settings[s.key] ? s.name : `${s.name} — coming soon`}
+                    title={settings[s.key] ? s.name : "Coming soon"}
+                    target={settings[s.key] ? "_blank" : undefined}
+                    rel={settings[s.key] ? "noopener noreferrer" : undefined}
                     className="grid h-10 w-10 place-items-center border border-paper/20 font-pixel text-[11px] tracking-[0.08em] text-paper/70 transition-colors duration-300 hover:border-spectre hover:bg-spectre hover:text-night"
                   >
                     {s.label}
@@ -98,7 +85,7 @@ export function Footer() {
               </div>
             </div>
 
-            {COLUMNS.map((col) => (
+            {columns.map((col) => (
               <div key={col.title} className="md:col-span-2">
                 <h3 className="flex items-center gap-2 font-pixel text-[10px] tracking-[0.34em] text-paper/40 uppercase">
                   <span className="h-1.5 w-1.5 bg-spectre" aria-hidden />

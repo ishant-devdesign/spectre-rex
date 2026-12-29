@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getPublishedBySlug, listPublished, neighbours } from "@/lib/entries";
+import { getSiteSettings } from "@/lib/site-settings";
 import { entryMetadata } from "@/lib/seo";
 import { EntryStructuredData } from "@/components/seo/StructuredData";
 import { EntryArticle } from "@/components/content/EntryArticle";
@@ -17,7 +18,7 @@ export async function generateMetadata({
   const { slug } = await params;
   const entry = await getPublishedBySlug("project", slug);
   if (!entry) return {};
-  return entryMetadata(entry);
+  return entryMetadata(entry, (await getSiteSettings()).shareImage);
 }
 
 export default async function ProjectArticlePage({

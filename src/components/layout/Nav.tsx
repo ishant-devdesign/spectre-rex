@@ -14,7 +14,7 @@ const MENU_LINKS = [
   ...NAV_LINKS,
 ];
 
-export function Nav() {
+export function Nav({ generalEmail }: { generalEmail: string }) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -313,10 +313,10 @@ export function Nav() {
               Gurugram, India — Est. 2026
             </span>
             <a
-              href="mailto:hello@spectrerex.com"
+              href={`mailto:${generalEmail}`}
               className="font-pixel text-[10px] tracking-[0.3em] text-spectre uppercase"
             >
-              hello@spectrerex.com
+              {generalEmail}
             </a>
           </div>
         </div>

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { Download, Mail } from "lucide-react";
-import { CONTACTS, STUDIO_META, TEAM } from "@/data/content";
+import { STUDIO_META, TEAM } from "@/data/content";
+import { getSiteSettings } from "@/lib/site-settings";
 import { Reveal, Words } from "@/components/motion/bits";
 import { PixelTag, SectionHead, Chip } from "@/components/ui/chrome";
 import { PageHero } from "@/components/sections/PageHero";
@@ -93,15 +94,12 @@ const KEY_ART = [
   },
 ];
 
-const PRESS_EMAIL = CONTACTS.find((c) => c.label === "PRESS")?.email ?? "";
-
 const FACTS: { k: string; v: string }[] = [
   { k: "Founded", v: "2026" },
   { k: "Status", v: "Independent" },
   { k: "Based", v: "Gurugram, Haryana, India" },
   { k: "CIN", v: "U58203HR2026PTC147441" },
   { k: "Team", v: TEAM.map((m) => m.name).join(" · ") },
-  { k: "Press", v: PRESS_EMAIL },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -149,7 +147,9 @@ const BOILERPLATE_LONG = [
   "Its mascot — a pixel dragon of unknown temperament — guards an egg of unspecified contents.",
 ];
 
-export default function PressPage() {
+export default async function PressPage() {
+  const { pressEmail: PRESS_EMAIL } = await getSiteSettings();
+  const facts = [...FACTS, { k: "Press", v: PRESS_EMAIL }];
   return (
     <>
       {/* ============================ HEADER ============================ */}
@@ -208,7 +208,7 @@ export default function PressPage() {
             <PixelTag>Fact sheet / 02</PixelTag>
           </Reveal>
           <dl className="mt-12 grid gap-px border border-ink/12 bg-ink/12 sm:grid-cols-2 lg:grid-cols-3">
-            {FACTS.map((cell) => (
+            {facts.map((cell) => (
               <div key={cell.k} className="bg-paper px-6 py-8 md:px-7 md:py-10">
                 <dt className="font-pixel text-[9.5px] tracking-[0.34em] text-ink/40 uppercase">
                   {cell.k}

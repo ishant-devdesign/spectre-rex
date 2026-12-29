@@ -4,6 +4,7 @@ import { useState, useTransition, type FormEvent } from "react";
 import { ArrowDown, ArrowUp, Plus, Save, Sparkles, X } from "lucide-react";
 import { CardArtwork, PixelGlyph } from "@/components/cards/GameCard";
 import { ImageField } from "@/components/admin/ImageField";
+import { generatePixelSeed } from "@/lib/pixel-glyph";
 import { useUnsavedChangesGuard } from "./useUnsavedChangesGuard";
 import { saveTeamRoster } from "@/app/(admin)/admin/settings/team/actions";
 import { MAX_TEAM_MEMBERS, STAT_KEYS, TEAM_TEXT_LIMITS, TEAM_IMAGE_ALT_LIMIT, validTeamImageUrl, validateTeamImageFile, suggestTeamStats, validateTeamRoster, type TeamRosterEntry, type TeamFieldErrors, type TeamTextKey } from "@/lib/team-model";
@@ -112,15 +113,15 @@ export function TeamRosterForm({ initial, initialRevision }: { initial: TeamRost
           <button type="button" onClick={add} disabled={members.length >= MAX_TEAM_MEMBERS} className={buttonClass}><Plus className="h-4 w-4" /> Add team member</button>
         </div>
         {members.map((member, index) => {
-          const existing = baseline.some((item) => item.id === member.id);
+          const savedMember = baseline.find((item) => item.id === member.id);
+          const existing = Boolean(savedMember);
           const error = errors[member.id] || {};
           return (
             <section key={member.id} aria-labelledby={`team-heading-${member.id}`} className="border border-paper/12 bg-white/[0.02] p-5 md:p-6">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex min-w-0 items-center gap-3">
                   <div className="relative grid h-12 w-12 shrink-0 place-items-center border border-paper/20 bg-night" aria-hidden>
-                    <PixelGlyph seed={Number.isInteger(member.seed) ? member.seed : 0} className="w-8 text-paper/50" />
-                    <span className="absolute font-pixel text-sm">{member.initials}</span>
+                    <PixelGlyph seed={Number.isInteger(member.seed) ? member.seed : 0} mirrorAccents className="w-8 text-paper/50" />
                   </div>
                   <div>
                     <h2 id={`team-heading-${member.id}`} className="font-display text-base font-semibold break-words">{member.name || "New team member"}</h2>
@@ -146,7 +147,20 @@ export function TeamRosterForm({ initial, initialRevision }: { initial: TeamRost
                   <input id={`seed-${member.id}`} type="number" min={0} max={2147483647} step={1} value={Number.isFinite(member.seed) ? member.seed : ""} required className={inputClass} aria-invalid={Boolean(error.seed)}
                     onChange={(event) => change(member.id, { seed: event.target.valueAsNumber })} />
                   {error.seed && <p className="text-xs text-amber-300">{error.seed}</p>}
-                  <p className="text-xs text-paper/45">Controls the original deterministic artwork when a custom image is not selected or cannot load.</p>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="relative grid h-16 w-16 shrink-0 place-items-center border border-paper/20 bg-night" aria-hidden="true">
+                      <PixelGlyph seed={Number.isInteger(member.seed) ? member.seed : 0} mirrorAccents className="w-11 text-paper/85" />
+                    </div>
+                    <div className="flex flex-1 flex-wrap gap-2">
+                      <button type="button" className={buttonClass} onClick={() => change(member.id, { seed: generatePixelSeed(member.seed) })}>
+                        <Sparkles className="h-4 w-4" /> Generate pixel artwork
+                      </button>
+                      {savedMember && savedMember.seed !== member.seed && (
+                        <button type="button" className={buttonClass} onClick={() => change(member.id, { seed: savedMember.seed })}>Restore saved seed</button>
+                      )}
+                    </div>
+                  </div>
+                  <p className="text-xs leading-relaxed text-paper/45">Generate a new left-to-right mirrored glyph, or edit its seed. Changes are drafts until saved. An uploaded card image stays selected; clear it to display the glyph instead.</p>
                 </div>
                 {textField(member, "description", "Card description", true)}
                 {textField(member, "flavor", "Flavor text", true)}
@@ -180,7 +194,7 @@ export function TeamRosterForm({ initial, initialRevision }: { initial: TeamRost
                   <div>
                     <p className="mb-2 font-pixel text-[10px] tracking-widest text-paper/55 uppercase">Artwork preview</p>
                     <div className="group relative grid aspect-[10/8] place-items-center overflow-hidden border border-paper/10 bg-white/[0.035]">
-                      <CardArtwork key={member.imageUrl || "glyph"} index={member.initials} initials={member.initials} seed={Number.isInteger(member.seed) ? member.seed : 0} dark imageUrl={validTeamImageUrl(member.imageUrl) ? member.imageUrl : null} imageAlt={member.imageAlt || "Selected card image preview"} />
+                      <CardArtwork key={member.imageUrl || "glyph"} index={member.initials} initials={member.initials} seed={Number.isInteger(member.seed) ? member.seed : 0} dark teamArtwork imageUrl={validTeamImageUrl(member.imageUrl) ? member.imageUrl : null} imageAlt={member.imageAlt || "Selected card image preview"} />
                     </div>
                   </div>
                 </div>

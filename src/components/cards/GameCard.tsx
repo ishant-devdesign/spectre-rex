@@ -5,42 +5,22 @@ import Image from "next/image";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useCoarsePointer, useReducedMotion } from "@/lib/hooks";
 import { DragonMark } from "@/components/svg/DragonMark";
+import { pixelGlyphCells } from "@/lib/pixel-glyph";
 
 /* ------------------------------------------------------------------ */
 /* Seeded pixel glyph — a mirrored specimen unique per card            */
 /* ------------------------------------------------------------------ */
 
-function mulberry32(seed: number) {
-  return () => {
-    seed |= 0;
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 export function PixelGlyph({
   seed,
   className = "",
+  mirrorAccents = false,
 }: {
   seed: number;
   className?: string;
+  mirrorAccents?: boolean;
 }) {
-  const cells = useMemo(() => {
-    const rand = mulberry32(seed);
-    const out: { x: number; y: number; blue: boolean }[] = [];
-    const GLYPH_COLS_HALF = 5;
-    for (let y = 0; y < 9; y++) {
-      const bits: boolean[] = [];
-      for (let x = 0; x < GLYPH_COLS_HALF; x++) bits.push(rand() < 0.58);
-      for (let x = 0; x < 9; x++) {
-        const on = x < GLYPH_COLS_HALF ? bits[x] : bits[8 - x];
-        if (on) out.push({ x, y, blue: rand() < 0.075 });
-      }
-    }
-    return out;
-  }, [seed]);
+  const cells = useMemo(() => pixelGlyphCells(seed, mirrorAccents), [seed, mirrorAccents]);
 
   return (
     <svg
@@ -134,14 +114,15 @@ export interface GameCardData {
   initials?: string;
   imageUrl?: string | null;
   imageAlt?: string | null;
+  teamArtwork?: boolean;
 }
 
 /** Card portrait and deterministic glyph share the same crop. A failed
  * download falls back to the original artwork without hiding the card. Key
  * this component by the selected URL to retry when an editor replaces it. */
-export function CardArtwork({ index, seed, initials, dark, imageUrl, imageAlt }: {
+export function CardArtwork({ index, seed, initials, dark, imageUrl, imageAlt, teamArtwork = false }: {
   index: string; seed: number; initials?: string; dark: boolean;
-  imageUrl?: string | null; imageAlt?: string | null;
+  imageUrl?: string | null; imageAlt?: string | null; teamArtwork?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
   const showImage = Boolean(imageUrl && !failed);
@@ -160,17 +141,18 @@ export function CardArtwork({ index, seed, initials, dark, imageUrl, imageAlt }:
         <>
           <PixelGlyph
             seed={seed}
+            mirrorAccents={teamArtwork}
             className={`w-2/5 transition-transform duration-700 ease-out group-hover:scale-110 ${dark ? "text-paper/85" : "text-ink/80"}`}
           />
-          {initials ? (
+          {!teamArtwork && initials ? (
             <span className={`absolute font-pixel text-5xl tracking-[0.08em] md:text-6xl ${dark ? "text-paper" : "text-ink"}`}>{initials}</span>
           ) : null}
         </>
       )}
-      <span className={`absolute bottom-2.5 left-3 font-pixel text-[9px] tracking-[0.28em] uppercase ${showImage
+      {!teamArtwork && <span className={`absolute bottom-2.5 left-3 font-pixel text-[9px] tracking-[0.28em] uppercase ${showImage
         ? "bg-night/75 px-2 py-1 text-paper" : dark ? "text-paper/35" : "text-ink/40"}`}>
         Specimen / {index}
-      </span>
+      </span>}
       <span className="absolute top-2.5 right-3 h-1.5 w-1.5 bg-spectre" aria-hidden />
     </>
   );
@@ -269,7 +251,7 @@ export function GameCard({
             dark ? "border-paper/10 bg-white/[0.035]" : "border-ink/10 bg-ghost"
           }`}
         >
-          <CardArtwork key={data.imageUrl || "glyph"} index={data.index} seed={data.seed} initials={data.initials} dark={dark} imageUrl={data.imageUrl} imageAlt={data.imageAlt} />
+          <CardArtwork key={data.imageUrl || "glyph"} index={data.index} seed={data.seed} initials={data.initials} dark={dark} imageUrl={data.imageUrl} imageAlt={data.imageAlt} teamArtwork={data.teamArtwork} />
         </div>
 
         {/* title + type line */}

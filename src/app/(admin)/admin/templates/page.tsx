@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Plus, FileText, Layers, Mail, Loader2 } from "lucide-react";
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { PixelLoader } from "@/components/admin/PixelLoader";
+import { EditorialStarterGrid, SavedSignalTemplateAction } from "@/components/admin/EditorialStarterGrid";
 
 type TemplateKind = "signal" | "project" | "email";
 
@@ -79,7 +80,7 @@ export default function TemplatesPage() {
         <div>
           <h1 className="font-display text-[1.8rem] font-extrabold tracking-[-0.03em]">Templates</h1>
           <p className="mt-1.5 font-pixel text-[9.5px] tracking-[0.28em] text-paper/40 uppercase">
-            {templates.length} total · reusable for signals, projects, emails
+            {templates.length} custom · reusable for signals, projects, emails
           </p>
         </div>
         <div className="flex gap-2">
@@ -96,38 +97,46 @@ export default function TemplatesPage() {
         </div>
       </div>
 
-      {templates.length === 0 ? (
-        <p className="mt-8 border border-paper/12 bg-white/[0.02] px-6 py-14 text-center text-[15px] text-paper/45">
-          No templates yet. Create one for signals, projects, or emails.
-        </p>
-      ) : (
-        <ul className="mt-8 border-t border-paper/12">
-          {templates.map((t) => {
-            const Icon = KIND_ICON[t.kind] ?? FileText;
-            return (
-              <li key={t.id} className="flex items-center justify-between gap-4 border-b border-paper/12 py-4">
-                <Link href={`/admin/templates/${t.id}`} className="flex min-w-0 items-center gap-3">
-                  <span className="grid h-8 w-8 place-items-center border border-paper/20 text-paper/50">
-                    <Icon className="h-3.5 w-3.5" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate font-display text-[1.05rem] font-bold tracking-[-0.01em]">{t.name}</p>
-                    <p className="font-pixel text-[9px] tracking-[0.2em] text-paper/40 uppercase">
-                      {t.kind} · {t.blocks?.length ?? 0} blocks · {new Date(t.updatedAt).toLocaleDateString()}
-                    </p>
-                  </div>
-                </Link>
-                <Link
-                  href={`/admin/templates/${t.id}`}
-                  className="shrink-0 border border-paper/20 px-3 py-1.5 font-pixel text-[9px] tracking-[0.2em] text-paper/60 uppercase hover:border-spectre"
-                >
-                  Edit
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <EditorialStarterGrid library />
+
+      <section className="mt-10" aria-labelledby="custom-templates">
+        <h2 id="custom-templates" className="font-display text-xl font-bold">Custom templates</h2>
+        <p className="mt-2 text-sm text-paper/55">Customize an editorial starter, save a layout from an entry, or create a blank template. Project and broadcast email templates stay separate.</p>
+        {(["signal", "project", "email"] as TemplateKind[]).map((kind) => {
+          const group = templates.filter((template) => template.kind === kind);
+          const Icon = KIND_ICON[kind];
+          const label = kind === "signal" ? "Signal articles" : kind === "project" ? "Project entries" : "Campaign emails";
+          return (
+            <div key={kind} className="mt-5 border border-paper/12 bg-white/[0.02] p-4">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="flex items-center gap-2 font-display text-base font-bold"><Icon className="h-4 w-4 text-paper/50" />{label}</h3>
+                <span className="font-pixel text-[9px] tracking-[0.2em] text-paper/40 uppercase">{group.length} saved</span>
+              </div>
+              {group.length === 0 ? (
+                <p className="mt-3 text-sm text-paper/45">No custom templates in this category yet.</p>
+              ) : (
+                <ul className="mt-3 divide-y divide-paper/10">
+                  {group.map((template) => (
+                    <li key={template.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                      <Link href={`/admin/templates/${template.id}`} className="min-w-0 hover:text-spectre">
+                        <p className="font-display text-[1.05rem] font-bold">{template.name}</p>
+                        <p className="font-pixel text-[9px] tracking-[0.2em] text-paper/40 uppercase">
+                          {template.blocks?.length ?? 0} blocks · {new Date(template.updatedAt).toLocaleDateString()}
+                        </p>
+                      </Link>
+                      <div className="flex flex-wrap gap-2">
+                        {kind === "signal" && <SavedSignalTemplateAction id={template.id} />}
+                        <Link href={`/admin/templates/${template.id}`} className="border border-paper/20 px-3 py-2 font-pixel text-[9px] tracking-[0.2em] text-paper/60 uppercase hover:border-spectre">Edit</Link>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          );
+        })}
+      </section>
+
     </main>
   );
 }

@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isAdminEmail } from "@/lib/supabase/config";
 import type { Block } from "@/lib/blocks";
 import type { TemplateKind } from "@/lib/templates";
+import { getEditorialStarter, materializeEditorialStarter } from "@/lib/editorial-templates";
 
 async function assertAdmin() {
   const supabase = await createClient();
@@ -26,6 +27,21 @@ export async function createTemplate(kind: TemplateKind, name: string) {
     .values({ name: name || `Untitled ${kind} template`, kind })
     .returning({ id: templates.id });
   revalidatePath("/admin/templates");
+  redirect(`/admin/templates/${row.id}`);
+}
+
+export async function copyEditorialStarter(id: string) {
+  await assertAdmin();
+  const starter = getEditorialStarter(id);
+  if (!starter) throw new Error("Unknown editorial starter.");
+  const content = materializeEditorialStarter(starter);
+  const [row] = await getDb().insert(templates).values({
+    kind: "signal",
+    name: `${starter.name} (custom)`,
+    blocks: content.blocks,
+  }).returning({ id: templates.id });
+  revalidatePath("/admin/templates");
+  revalidatePath("/admin/signals");
   redirect(`/admin/templates/${row.id}`);
 }
 

@@ -22,6 +22,7 @@ import {
 import { saveEntry, type Entry } from "@/app/(admin)/admin/entries/actions";
 import { ImageField } from "./ImageField";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { PublicationDateField } from "./PublicationDateField";
 import { slugify } from "@/lib/redact";
 import { createCampaign } from "@/app/(admin)/admin/entries/actions";
 import { EDITORIAL_STARTERS, getEditorialStarter, materializeEditorialStarter, copyTemplateContent, signalPublishIssue, type TemplateContent } from "@/lib/editorial-templates";
@@ -509,6 +510,8 @@ export function EntryEditor({ entry }: { entry: Entry }) {
               Title {seoTitle.length} chars {seoTitle.length > 60 ? "· too long" : "· ok"} · Desc {seoDesc.length} chars
             </p>
           </div>
+
+          {entry.kind === "signal" && <PublicationDateField id={entry.id} status={status} publishedOn={entry.publishedOn} />}
 
           <div className="mt-7 grid gap-2.5">
             <button

@@ -2,6 +2,7 @@ import { and, asc, desc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { projects, signals } from "@/db/schema";
 import { parseBlocks, type Block } from "@/lib/blocks";
+import { displayedSignalDate } from "@/lib/entry-publication";
 
 /**
  * Public read layer — simplified: draft vs published only.
@@ -45,7 +46,7 @@ function fromSignal(row: SignalRow): RawEntry {
     summary: row.excerpt ?? "",
     heroImage: row.heroImage ?? null,
     blocks: parseBlocks(row.blocks),
-    dateLabel: row.dateLabel ?? "",
+    dateLabel: displayedSignalDate(row.publishedOn, row.dateLabel),
     featured: (row as any).featured ?? false,
     updatedAt: row.updatedAt,
     publishedOn: row.publishedOn,

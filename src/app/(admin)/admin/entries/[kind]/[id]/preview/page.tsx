@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { getEntry, type EntryKind } from "../../../actions";
 import { EntryArticle } from "@/components/content/EntryArticle";
 import { PreviewFrame } from "@/components/admin/PreviewFrame";
+import { displayedSignalDate } from "@/lib/entry-publication";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,8 @@ export default async function PreviewPage({
     summary: entry.summary,
     heroImage: entry.heroImage || null,
     blocks: entry.blocks,
-    dateLabel: "",
+    dateLabel: displayedSignalDate(entry.publishedOn, entry.dateLabel),
+    publishedOn: entry.publishedOn,
     featured: (entry as any).featured ?? false,
     updatedAt: entry.updatedAt,
   };

@@ -6,6 +6,7 @@ import {
   TICKER_ITEMS,
 } from "@/data/content";
 import { listPublished } from "@/lib/entries";
+import { numberedSignalArchive } from "@/lib/signal-archive";
 import { Clip, Parallax, Reveal, Words } from "@/components/motion/bits";
 import { Marquee } from "@/components/ui/Marquee";
 import { Button } from "@/components/ui/Button";
@@ -45,15 +46,11 @@ export default async function HomePage() {
   ]);
   // Featured first, then rest
   const featuredProject = concepts.find((c) => c.featured) ?? null;
-  const featuredSignal = signals.find((s) => s.featured) ?? null;
   const featuredConcepts = [
     ...(featuredProject ? [featuredProject] : []),
     ...concepts.filter((c) => !c.featured),
   ].slice(0, 3);
-  const featuredSignals = [
-    ...(featuredSignal ? [featuredSignal] : []),
-    ...signals.filter((s) => !s.featured),
-  ].slice(0, 3);
+  const featuredSignals = numberedSignalArchive(signals).slice(0, 3);
 
   return (
     <>
@@ -325,9 +322,9 @@ export default async function HomePage() {
           />
         </div>
         <div className="border-b border-ink/10 pb-0">
-          {featuredSignals.map((entry) => (
+          {featuredSignals.map(({ entry, number }) => (
             <Reveal key={entry.id} y={24}>
-              <EntryRow entry={entry} showSummary={false} />
+              <EntryRow entry={entry} signalNumber={number} showSummary={false} />
             </Reveal>
           ))}
         </div>

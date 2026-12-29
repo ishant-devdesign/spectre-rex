@@ -81,7 +81,7 @@ export async function listPublished(
         .select()
         .from(signals)
         .where(eq(signals.status, "published"))
-        .orderBy(desc(signals.publishedOn), desc(signals.createdAt));
+        .orderBy(desc(signals.publishedOn), desc(signals.createdAt), asc(signals.id));
       return rows.map(fromSignal);
     }
     const rows = await db

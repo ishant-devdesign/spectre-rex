@@ -21,7 +21,15 @@ function SignalCard({ entry, number, featured = false, showSignalDates = false }
         data-signal-card={number}
         className={`group h-full min-w-0 border border-ink/15 bg-white/35 transition-colors hover:border-ink/45 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink ${featured ? "grid items-center md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]" : "flex flex-col"}`}
       >
-        <SignalArtwork title={title} slug={entry.slug} number={number} source={entry.heroImage} eager={featured} />
+        {featured ? (
+          // Reserve a 16:9 minimum using the in-flow spacer on desktop, then
+          // stretch the artwork over the full grid row if the text is taller.
+          <div className="relative min-w-0 md:self-stretch md:before:block md:before:aspect-video">
+            <SignalArtwork title={title} slug={entry.slug} number={number} source={entry.heroImage} eager className="md:absolute md:inset-0 md:h-full" />
+          </div>
+        ) : (
+          <SignalArtwork title={title} slug={entry.slug} number={number} source={entry.heroImage} />
+        )}
         <div className={`flex min-w-0 flex-1 flex-col ${featured ? "p-5 sm:p-7 lg:p-10" : "h-full p-5 sm:p-6"}`}>
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="font-pixel text-[11px] tracking-[0.25em] text-ink/65 uppercase">Signal {number}</span>

@@ -35,6 +35,8 @@ export default async function StudioPage() {
     flavor: m.flavor,
     seed: m.seed,
     initials: m.initials,
+    imageUrl: m.imageUrl,
+    imageAlt: m.imageAlt,
   }));
   return (
     <>

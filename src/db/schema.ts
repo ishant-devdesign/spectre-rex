@@ -107,6 +107,8 @@ export const teamMembers = pgTable("team_members", {
   dragon: integer("dragon").notNull(),
   flavor: text("flavor").notNull(),
   seed: integer("seed").notNull(),
+  imageUrl: text("image_url"),
+  imageAlt: text("image_alt"),
   active: boolean("active").notNull().default(true),
   sortOrder: integer("sort_order").notNull().default(0),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

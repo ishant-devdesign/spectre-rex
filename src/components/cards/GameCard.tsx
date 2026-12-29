@@ -1,7 +1,8 @@
 "use client";
 
 import gsap from "gsap";
-import { useEffect, useMemo, useRef, type CSSProperties } from "react";
+import Image from "next/image";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useCoarsePointer, useReducedMotion } from "@/lib/hooks";
 import { DragonMark } from "@/components/svg/DragonMark";
 
@@ -131,6 +132,48 @@ export interface GameCardData {
   flavor: string;
   seed: number;
   initials?: string;
+  imageUrl?: string | null;
+  imageAlt?: string | null;
+}
+
+/** Card portrait and deterministic glyph share the same crop. A failed
+ * download falls back to the original artwork without hiding the card. Key
+ * this component by the selected URL to retry when an editor replaces it. */
+export function CardArtwork({ index, seed, initials, dark, imageUrl, imageAlt }: {
+  index: string; seed: number; initials?: string; dark: boolean;
+  imageUrl?: string | null; imageAlt?: string | null;
+}) {
+  const [failed, setFailed] = useState(false);
+  const showImage = Boolean(imageUrl && !failed);
+  return (
+    <>
+      {showImage && imageUrl ? (
+        <Image
+          src={imageUrl}
+          alt={imageAlt || ""}
+          fill
+          sizes="(max-width: 640px) 90vw, (max-width: 1024px) 45vw, 32vw"
+          className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <>
+          <PixelGlyph
+            seed={seed}
+            className={`w-2/5 transition-transform duration-700 ease-out group-hover:scale-110 ${dark ? "text-paper/85" : "text-ink/80"}`}
+          />
+          {initials ? (
+            <span className={`absolute font-pixel text-5xl tracking-[0.08em] md:text-6xl ${dark ? "text-paper" : "text-ink"}`}>{initials}</span>
+          ) : null}
+        </>
+      )}
+      <span className={`absolute bottom-2.5 left-3 font-pixel text-[9px] tracking-[0.28em] uppercase ${showImage
+        ? "bg-night/75 px-2 py-1 text-paper" : dark ? "text-paper/35" : "text-ink/40"}`}>
+        Specimen / {index}
+      </span>
+      <span className="absolute top-2.5 right-3 h-1.5 w-1.5 bg-spectre" aria-hidden />
+    </>
+  );
 }
 
 export function GameCard({
@@ -226,29 +269,7 @@ export function GameCard({
             dark ? "border-paper/10 bg-white/[0.035]" : "border-ink/10 bg-ghost"
           }`}
         >
-          <PixelGlyph
-            seed={data.seed}
-            className={`w-2/5 transition-transform duration-700 ease-out group-hover:scale-110 ${
-              dark ? "text-paper/85" : "text-ink/80"
-            }`}
-          />
-          {data.initials ? (
-            <span
-              className={`absolute font-pixel text-5xl tracking-[0.08em] md:text-6xl ${
-                dark ? "text-paper" : "text-ink"
-              }`}
-            >
-              {data.initials}
-            </span>
-          ) : null}
-          <span
-            className={`absolute bottom-2.5 left-3 font-pixel text-[9px] tracking-[0.28em] uppercase ${
-              dark ? "text-paper/35" : "text-ink/40"
-            }`}
-          >
-            Specimen / {data.index}
-          </span>
-          <span className="absolute top-2.5 right-3 h-1.5 w-1.5 bg-spectre" aria-hidden />
+          <CardArtwork key={data.imageUrl || "glyph"} index={data.index} seed={data.seed} initials={data.initials} dark={dark} imageUrl={data.imageUrl} imageAlt={data.imageAlt} />
         </div>
 
         {/* title + type line */}

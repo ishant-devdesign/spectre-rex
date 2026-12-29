@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AdminDocumentLink } from "./AdminDocumentLink";
 import { LogOut } from "lucide-react";
 import { LogoMark } from "@/components/svg/LogoMark";
 
@@ -18,8 +19,10 @@ export function AdminHeader({ current }: { current: AdminTab }) {
       <div className="flex min-w-0 flex-wrap items-center gap-4 md:gap-6">
         <LogoMark className="h-[26px] w-auto" />
         <nav className="flex min-w-0 flex-wrap gap-1">
-          {TABS.map((tab) => (
-            <Link
+          {TABS.map((tab) => {
+            const NavigationLink = current === "settings" || tab.key === "settings" ? AdminDocumentLink : Link;
+            return (
+            <NavigationLink
               key={tab.key}
               href={tab.href}
               aria-current={current === tab.key ? "page" : undefined}
@@ -30,8 +33,9 @@ export function AdminHeader({ current }: { current: AdminTab }) {
               }`}
             >
               {tab.label}
-            </Link>
-          ))}
+            </NavigationLink>
+            );
+          })}
         </nav>
       </div>
       <form action="/auth/signout" method="post">

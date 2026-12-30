@@ -278,3 +278,10 @@ html[data-intro="pending"] [data-pixel-transition] {
 html[data-intro="pending"] body {
   overflow: hidden;
 }
+
+/* The original pixel egg splits once; then only the dragon canvas idles. */
+.incubator-shell-left { clip-path: polygon(0 0,50% 0,46% 23%,55% 42%,46% 61%,54% 83%,50% 100%,0 100%); animation: incubator-shell-left 1.15s ease-out both; }
+.incubator-shell-right { clip-path: polygon(50% 0,100% 0,100% 100%,50% 100%,54% 83%,46% 61%,55% 42%,46% 23%); animation: incubator-shell-right 1.15s ease-out both; }
+@keyframes incubator-shell-left { 0% { opacity:1; transform:translate(0) rotate(0); } 30% {opacity:1;transform:translate(-20%,-8%) rotate(-10deg);} 100% { opacity:0;transform:translate(-75%,35%) rotate(-40deg); } }
+@keyframes incubator-shell-right { 0% { opacity:1; transform:translate(0) rotate(0); } 30% {opacity:1;transform:translate(20%,-8%) rotate(10deg);} 100% { opacity:0;transform:translate(75%,35%) rotate(40deg); } }
+@media (prefers-reduced-motion: reduce) { .incubator-shell-left,.incubator-shell-right {display:none;animation:none;} }

@@ -3,10 +3,11 @@ import { AdminDocumentLink } from "./AdminDocumentLink";
 import { LogOut } from "lucide-react";
 import { LogoMark } from "@/components/svg/LogoMark";
 
-export type AdminTab = "projects" | "signals" | "campaigns" | "templates" | "settings";
+export type AdminTab = "projects" | "signals" | "campaigns" | "templates" | "settings" | "incubator";
 
 const TABS: { href: string; label: string; key: AdminTab }[] = [
   { href: "/admin/projects", label: "Projects", key: "projects" },
+  { href: "/admin/incubator", label: "Incubator", key: "incubator" },
   { href: "/admin/signals", label: "Signals", key: "signals" },
   { href: "/admin/templates", label: "Templates", key: "templates" },
   { href: "/admin/campaigns", label: "Campaigns", key: "campaigns" },
@@ -20,7 +21,7 @@ export function AdminHeader({ current }: { current: AdminTab }) {
         <LogoMark className="h-[26px] w-auto" />
         <nav className="flex min-w-0 flex-wrap gap-1">
           {TABS.map((tab) => {
-            const NavigationLink = current === "settings" || tab.key === "settings" ? AdminDocumentLink : Link;
+            const NavigationLink = current === "incubator" || tab.key === "incubator" || current === "settings" || tab.key === "settings" ? AdminDocumentLink : Link;
             return (
             <NavigationLink
               key={tab.key}

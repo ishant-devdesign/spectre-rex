@@ -5,6 +5,8 @@ import { Reveal, Words } from "@/components/motion/bits";
 import { PixelTag, Chip } from "@/components/ui/chrome";
 import { ConceptCard } from "@/components/sections/ConceptCard";
 import { TransitionLink } from "@/components/transition/TransitionLink";
+import { getPublicIncubator } from "@/lib/incubator";
+import { IncubatorReveal } from "@/components/sections/IncubatorReveal";
 import { PixelEgg } from "@/components/ui/PixelEgg";
 import { PageHero } from "@/components/sections/PageHero";
 
@@ -18,7 +20,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function ProjectsPage() {
-  const entries = await listPublished("project");
+  const [entries, incubator] = await Promise.all([listPublished("project"), getPublicIncubator()]);
   const featured = entries.find((e) => e.featured) ?? null;
   const rest = entries.filter((e) => !e.featured);
 
@@ -124,7 +126,7 @@ export default async function ProjectsPage() {
 
       <section className="relative overflow-hidden bg-night text-paper">
         <div className="bg-grid-night pointer-events-none absolute inset-0 opacity-40 [mask-image:radial-gradient(75%_75%_at_50%_50%,black,transparent)]" />
-        <div className="relative mx-auto grid max-w-[1440px] items-center gap-14 px-5 py-20 md:grid-cols-[minmax(0,0.95fr)_minmax(0,1fr)] md:gap-20 md:px-10 md:py-28">
+        {incubator ? <IncubatorReveal config={incubator} /> : <div className="relative mx-auto grid max-w-[1440px] items-center gap-14 px-5 py-20 md:grid-cols-[minmax(0,0.95fr)_minmax(0,1fr)] md:gap-20 md:px-10 md:py-28">
           <Reveal className="flex justify-center">
             <div className="relative w-full max-w-[440px] px-6 py-10 md:px-10 md:py-14">
               <span aria-hidden className="absolute top-0 left-0 h-10 w-10 border-t-2 border-l-2 border-spectre/50" />
@@ -145,7 +147,7 @@ export default async function ProjectsPage() {
               className="mt-6 font-display text-[2.6rem] leading-[0.98] font-extrabold tracking-[-0.035em] md:text-[4.4rem]"
             />
           </div>
-        </div>
+        </div>}
       </section>
     </>
   );

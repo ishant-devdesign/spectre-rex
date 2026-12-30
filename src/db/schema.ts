@@ -115,3 +115,11 @@ export const teamMembers = pgTable("team_members", {
 });
 
 export type TeamMemberRow = typeof teamMembers.$inferSelect;
+
+/** Server-only Incubator campaign configuration, including unreleased content. */
+export const incubatorSettings = pgTable("incubator_settings", {
+  id: integer("id").primaryKey().default(1),
+  config: jsonb("config").notNull(),
+  revision: integer("revision").notNull().default(0),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

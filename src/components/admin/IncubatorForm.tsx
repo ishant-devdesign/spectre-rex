@@ -169,7 +169,7 @@ export function IncubatorForm({
         setMessage(
           parsed.config.enabled
             ? "Campaign saved. The unlocked fragments are available on Projects."
-            : "Saved. The existing egg remains unchanged while the campaign is disabled.",
+            : "Saved. The Dragon’s Den is shown while the campaign is disabled.",
         );
       } catch {
         setMessage("The save could not be confirmed. Reload before retrying.");
@@ -189,7 +189,7 @@ export function IncubatorForm({
               <h2 className="font-display text-lg font-bold">Campaign</h2>
               <p className="mt-2 text-sm leading-relaxed text-paper/55">
                 Edits are drafts until you save. Disabling the campaign restores
-                the original egg.
+                the Dragon’s Den.
               </p>
               {draft.stages.length > 0 && (
                 <button

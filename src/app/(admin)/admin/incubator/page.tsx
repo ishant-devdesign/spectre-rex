@@ -19,8 +19,8 @@ export default async function IncubatorPage() {
           Incubator
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-paper/55">
-          Build a staged reveal campaign. The existing Projects egg stays
-          unchanged until you enable and save a campaign.
+          Build a staged reveal campaign. Projects shows the Dragon’s Den
+          until you enable and save a campaign.
         </p>
       </div>
       {data.state !== "ready" && (
@@ -29,7 +29,7 @@ export default async function IncubatorPage() {
           className="mt-8 border border-amber-300/50 bg-amber-300/5 p-4 text-sm text-amber-200"
         >
           {data.state === "migration-required"
-            ? "Run supabase/incubator-settings.sql in the Spectre Rex Supabase SQL editor, then reload. Until then, the existing egg remains on Projects."
+            ? "Run supabase/incubator-settings.sql in the Spectre Rex Supabase SQL editor, then reload. Until then, the Dragon’s Den remains on Projects."
             : "Incubator storage is unavailable. Saving is disabled; no public announcement has been changed."}
         </div>
       )}

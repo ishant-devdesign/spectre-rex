@@ -14,7 +14,6 @@ import {
   type IncubatorConfig,
   type IncubatorStage,
   type IncubatorType,
-  type IncubatorTrigger,
 } from "@/lib/incubator-model";
 import { IncubatorReveal } from "@/components/sections/IncubatorReveal";
 import type { DragonPalette } from "@/lib/incubator-dragon";
@@ -283,7 +282,7 @@ export function IncubatorForm({
                         className={`font-pixel text-[10px] uppercase tracking-wider ${i < draft.unlockedCount ? "text-spectre" : "text-paper/40"}`}
                       >
                         {i < draft.unlockedCount ? "Unlocked" : "Locked"} ·{" "}
-                        {s.trigger === "tap" ? `${s.taps} taps` : "Scroll"}
+                        {`${s.taps} taps`}
                       </span>
                     </button>
                     <div className="flex gap-1">
@@ -376,37 +375,17 @@ export function IncubatorForm({
                       onChange={(e) => editStage({ body: e.target.value })}
                     />
                   </Field>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <Field label="Interaction" id="incubator-trigger">
-                      <select
-                        id="incubator-trigger"
-                        className={fieldClass}
-                        value={stage.trigger}
-                        onChange={(e) =>
-                          editStage({
-                            trigger: e.target.value as IncubatorTrigger,
-                          })
-                        }
-                      >
-                        <option value="tap">Tap egg</option>
-                        <option value="scroll">Scroll to charge</option>
-                      </select>
-                    </Field>
-                    <Field label="Required taps" id="incubator-taps">
-                      <input
-                        id="incubator-taps"
-                        type="number"
-                        min={1}
-                        max={20}
-                        className={fieldClass}
-                        disabled={stage.trigger === "scroll"}
-                        value={Number.isFinite(stage.taps) ? stage.taps : ""}
-                        onChange={(e) =>
-                          editStage({ taps: e.target.valueAsNumber })
-                        }
-                      />
-                    </Field>
-                  </div>
+                  <Field label="Required taps" id="incubator-taps" note="Visitors tap the egg to discover this fragment.">
+                    <input
+                      id="incubator-taps"
+                      type="number"
+                      min={1}
+                      max={20}
+                      className={fieldClass}
+                      value={Number.isFinite(stage.taps) ? stage.taps : ""}
+                      onChange={(e) => editStage({ taps: e.target.valueAsNumber })}
+                    />
+                  </Field>
                   <Field
                     label="Artwork / screenshot (optional)"
                     id="incubator-image"

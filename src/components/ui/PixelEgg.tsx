@@ -4,11 +4,12 @@ import gsap from "gsap";
 import { useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "@/lib/hooks";
 
-const COLS = 19;
-const ROWS = 25;
+const COLS = 25;
+const ROWS = 33;
 const MESSAGES = ["DENIED", "STILL DENIED", "NICE TRY", "IT IS UNAMUSED"];
 
 type Kind = "shell" | "shade" | "speck" | "crack" | "glow";
+const SHELL_TONES = ["#17283c","#25435a","#3d637a","#7295a8","#b5c8ce","#e5ebdf","#f9f7e8"] as const;
 
 interface Cell {
   key: string;
@@ -18,6 +19,7 @@ interface Cell {
   /** how many pokes are needed before this crack cell opens */
   stage: number;
   delay: number;
+  color: string;
 }
 
 function mulberry32(seed: number) {
@@ -46,7 +48,7 @@ function crackColumns() {
   const rand = mulberry32(9312);
   const map = new Map<number, number[]>();
   let col = Math.floor(COLS / 2) + 1;
-  for (let row = 8; row <= 19; row += 1) {
+  for (let row = 8; row <= 25; row += 1) {
     const drift = rand();
     if (drift < 0.34) col -= 1;
     else if (drift > 0.72) col += 1;
@@ -90,19 +92,25 @@ export function PixelEgg({ control }: { control?: PixelEggControl } = {}) {
         /* Glow belongs to the segment it sits beside, so an unopened part
            of the fissure stays a hairline instead of a blue smear. */
         const glowStage = nextToCrack
-          ? Math.min(3, Math.floor(Math.abs(row - 13) / 2))
+          ? Math.min(3, Math.floor(Math.abs(row - 17) / 3))
           : 0;
 
-        /* Light falls from the upper left, so the lower right rim reads
-           as shadow — that is what gives the shape volume. */
-        const shade = dx / Math.max(half, 1) + y * 0.55;
+        // Faceted enamel shell: a dark stepped rim, a pearl upper-left
+        // reflection, cool shadow and two rows of scale-like facets.
+        const side = dx / Math.max(half, 1);
+        const rim = half - Math.abs(dx) < 0.9 || row === 0 || row === ROWS - 1;
+        const shade = side * 0.83 + y * 0.62;
+        const seam = Math.abs((col + Math.floor(row / 4) * 3) % 6 - 3);
+        const scale = row > 5 && row < 29 && (row % 4 === 0 || (row % 4 === 3 && seam > 1));
         const roll = rand();
-
+        let tone = rim ? 0 : shade > 0.77 ? 1 : shade > 0.4 ? 2 : shade > 0.02 ? 3 : shade > -0.42 ? 4 : shade > -0.85 ? 5 : 6;
+        if (scale && !rim && tone > 1) tone = Math.max(1, tone - 1);
+        if (roll < 0.026 && !rim && tone > 2) tone = Math.min(6, tone + 1);
         let kind: Kind = "shell";
         if (isCrack) kind = "crack";
         else if (nextToCrack) kind = "glow";
-        else if (roll < 0.055) kind = "speck";
-        else if (shade > 0.72) kind = "shade";
+        else if (rim || tone < 3) kind = "shade";
+        else if (scale) kind = "speck";
 
         out.push({
           key: `${row}-${col}`,
@@ -111,9 +119,10 @@ export function PixelEgg({ control }: { control?: PixelEggControl } = {}) {
           kind,
           /* The fissure opens from the middle outwards as it is poked. */
           stage: isCrack
-            ? Math.min(3, Math.floor(Math.abs(row - 13) / 2))
+            ? Math.min(3, Math.floor(Math.abs(row - 17) / 3))
             : glowStage,
           delay: rand() * 2.2,
+          color: SHELL_TONES[tone],
         });
       }
     }
@@ -133,7 +142,7 @@ export function PixelEgg({ control }: { control?: PixelEggControl } = {}) {
   };
 
   const message = control ? control.status : pokes === 0 ? null : MESSAGES[(pokes - 1) % MESSAGES.length];
-  const opened = control ? Math.max(0, Math.min(3, Math.floor(control.progress * 4))) : Math.min(3, pokes);
+  const opened = control ? Math.min(3, Math.floor(control.progress * 4) - 1) : Math.min(3, pokes) - 1;
 
   return (
     <div className="relative flex select-none flex-col items-center">
@@ -168,7 +177,7 @@ export function PixelEgg({ control }: { control?: PixelEggControl } = {}) {
       >
         <div
           ref={eggRef}
-          className={`${control?.visualOnly ? "" : "animate-egg"} grid [--egg-cell:8px] md:[--egg-cell:11px]`}
+          className={`${control?.visualOnly ? "" : "animate-egg"} grid [--egg-cell:6px] md:[--egg-cell:8px]`}
           style={{
             gridTemplateColumns: `repeat(${COLS}, var(--egg-cell))`,
             gridAutoRows: "var(--egg-cell)",
@@ -185,21 +194,15 @@ export function PixelEgg({ control }: { control?: PixelEggControl } = {}) {
                   gridColumn: cell.col + 1,
                   gridRow: cell.row + 1,
                   animationDelay: lit ? `${cell.delay}s` : undefined,
-                  ...(lit && control?.glow ? { backgroundColor: control.glow, opacity: open ? 1 : .55 } : {}),
+                  backgroundColor: lit ? (control?.glow || "#35aee4") : cell.kind === "crack" ? "#345064" : cell.color,
+                  opacity: litGlow ? 0.7 : 1,
                 }}
                 className={
                   open
-                    ? "bg-spectre shadow-[0_0_9px_2px_rgba(53,174,228,0.6)]"
-                    : cell.kind === "crack"
-                      ? /* sealed seam: a shadow hairline, not a hole */
-                        "bg-[#6d7c85]"
-                      : litGlow
-                        ? "animate-soft-pulse bg-spectre/45"
-                        : cell.kind === "speck"
-                          ? "bg-[#cbd6dc]"
-                          : cell.kind === "shade"
-                            ? "bg-[#b9c6cd] transition-colors duration-300 group-hover:bg-ghost"
-                            : "bg-paper transition-colors duration-300 group-hover:bg-white"
+                    ? "shadow-[0_0_8px_1px_rgba(53,174,228,0.55)]"
+                    : litGlow
+                      ? "animate-soft-pulse"
+                      : "transition-colors duration-300"
                 }
               />
             );
@@ -207,9 +210,10 @@ export function PixelEgg({ control }: { control?: PixelEggControl } = {}) {
         </div>
       </button>
 
+      {!control?.visualOnly && <div aria-hidden className="pointer-events-none relative -mt-1 h-1.5 w-36 bg-spectre/25 shadow-[0_0_16px_rgba(53,174,228,0.35)] md:w-48" />}
       {!control?.visualOnly && <div className="relative mt-6 flex h-5 items-center gap-3">
         <span className="font-pixel text-[10px] tracking-[0.34em] text-paper/35 uppercase">
-          Integrity {String(control ? Math.round(Math.max(0,100-control.progress*100)) : Math.max(0, 100 - opened * 17)).padStart(3, "0")}%
+          Integrity {String(control ? Math.round(Math.max(0,100-control.progress*100)) : Math.max(0, 100 - Math.max(0, opened + 1) * 17)).padStart(3, "0")}%
         </span>
         {!control && pokes > 0 && (
           <span className="font-pixel text-[10px] tracking-[0.34em] text-spectre/70 uppercase">

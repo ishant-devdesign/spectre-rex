@@ -17,7 +17,6 @@ export function IncubatorReveal({
 }) {
   const [revealed, setRevealed] = useState(0),
     [taps, setTaps] = useState(0),
-    [scroll, setScroll] = useState(0),
     [selected, setSelected] = useState(-1),
     [hatching, setHatching] = useState(false),
     [intro, setIntro] = useState(false),
@@ -32,11 +31,7 @@ export function IncubatorReveal({
   const complete = locked === config.total && config.total > 0;
   const stage =
     selected >= 0 && selected < locked ? config.stages[selected] : undefined;
-  const reached = next
-    ? next.trigger === "scroll"
-      ? scroll
-      : taps / next.taps
-    : 0;
+  const reached = next ? taps / next.taps : 0;
   const shellProgress = (locked + reached) / Math.max(1, config.total);
   const loadSignature = config.stages.map((s) => s.id).join("|");
   useEffect(() => {
@@ -57,7 +52,6 @@ export function IncubatorReveal({
       setRevealed(count);
       setSelected(count - 1);
       setTaps(0);
-      setScroll(0);
       setHatching(false);
       setIntro(false);
       setReady(count === configRef.current.total);
@@ -71,7 +65,6 @@ export function IncubatorReveal({
     setRevealed(n);
     setSelected(n - 1);
     setTaps(0);
-    setScroll(0);
     if (persist) {
       try {
         sessionStorage.setItem(
@@ -88,7 +81,7 @@ export function IncubatorReveal({
     }
   }
   function poke() {
-    if (!next || next.trigger !== "tap") return;
+    if (!next) return;
     if (taps + 1 >= next.taps) completeNext();
     else setTaps(taps + 1);
   }
@@ -146,7 +139,7 @@ export function IncubatorReveal({
               control={{
                 progress: shellProgress,
                 onPoke: poke,
-                disabled: !next || next.trigger !== "tap",
+                disabled: !next,
                 status,
                 glow: glow[config.palette],
               }}
@@ -157,44 +150,10 @@ export function IncubatorReveal({
           <p className="font-pixel text-[11px] tracking-[0.23em] text-spectre uppercase">
             {complete
               ? "It has hatched"
-              : next?.trigger === "tap"
+              : next
                 ? `Tap the shell · ${taps}/${next.taps}`
-                : next?.trigger === "scroll"
-                  ? "Scroll to charge"
-                  : "Incubating…"}
+                : "Incubating…"}
           </p>
-          {next?.trigger === "scroll" && (
-            <div className="space-y-3">
-              <div
-                data-lenis-prevent
-                tabIndex={0}
-                aria-label="Scroll the charge track to reveal the fragment"
-                className="relative h-20 overflow-y-auto overscroll-contain border border-paper/20 bg-white/[0.04]"
-                key={next.id}
-                onScroll={(e) => {
-                  const el = e.currentTarget;
-                  const v =
-                    el.scrollTop /
-                    Math.max(1, el.scrollHeight - el.clientHeight);
-                  setScroll(v);
-                  if (v >= 0.93) completeNext();
-                }}
-              >
-                <div className="flex h-56 flex-col items-center justify-between py-3 font-pixel text-xs tracking-widest text-paper/65">
-                  <span>SCROLL TO CHARGE</span>
-                  <span>CHARGING</span>
-                  <span>SEAL RELEASE</span>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={completeNext}
-                className="border border-paper/25 px-3 py-2 text-sm hover:border-spectre"
-              >
-                Reveal with button instead
-              </button>
-            </div>
-          )}
           <div
             role="progressbar"
             aria-label="Fragment charge"

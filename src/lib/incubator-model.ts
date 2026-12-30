@@ -12,7 +12,7 @@ export const INCUBATOR_TYPES = [
   "Final reveal",
 ] as const;
 export type IncubatorType = (typeof INCUBATOR_TYPES)[number];
-export type IncubatorTrigger = "tap" | "scroll";
+export type IncubatorTrigger = "tap";
 export interface IncubatorStage {
   id: string;
   type: IncubatorType;
@@ -189,9 +189,10 @@ export function validateIncubator(
         errs.push(`${pre}: select a content type.`);
       if ((i === stageCount - 1) !== (type === "Final reveal"))
         errs.push(`${pre}: the sole final reveal must be last.`);
-      const trigger = r.trigger as IncubatorTrigger;
-      if (trigger !== "tap" && trigger !== "scroll")
-        errs.push(`${pre}: select tap or scroll.`);
+      // Read legacy scroll stages as taps, preserving their saved count and ID.
+      const trigger: IncubatorTrigger = "tap";
+      if (r.trigger !== "tap" && r.trigger !== "scroll")
+        errs.push(`${pre}: invalid interaction.`);
       const taps = typeof r.taps === "number" ? r.taps : 0;
       if (!Number.isInteger(taps) || taps < 1 || taps > 20)
         errs.push(`${pre}: enter 1–20 taps.`);

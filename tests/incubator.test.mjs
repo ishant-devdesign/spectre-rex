@@ -168,3 +168,13 @@ test("pixel renderer produces a deterministic seated sprite, fire wipe and idle 
   assert.ok(puff.some((x) => x[0] === "#ef8837"));
   assert.notDeepEqual(puff, draw(1200, false, false));
 });
+test("legacy scroll stages safely normalize to taps without changing ID or required count", () => {
+  const c = config();
+  c.stages[0] = { ...c.stages[0], trigger: "scroll", taps: 4 };
+  const validated = validateIncubator(c);
+  assert.equal(validated.ok, true);
+  assert.equal(validated.config.stages[0].trigger, "tap");
+  assert.equal(validated.config.stages[0].id, c.stages[0].id);
+  assert.equal(publicIncubator(c).stages[0].taps, 4);
+  assert.equal(publicIncubator(c).stages[0].trigger, "tap");
+});

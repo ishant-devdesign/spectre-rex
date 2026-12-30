@@ -178,3 +178,11 @@ test("legacy scroll stages safely normalize to taps without changing ID or requi
   assert.equal(publicIncubator(c).stages[0].taps, 4);
   assert.equal(publicIncubator(c).stages[0].trigger, "tap");
 });
+test("inactive Projects uses the Dragon Den, while active campaigns retain the reveal experience", () => {
+  const route = readFileSync(new URL("../src/app/(site)/projects/page.tsx", import.meta.url), "utf8");
+  assert.match(route, /incubator \? <IncubatorReveal config=\{incubator\} \/> : <DragonDen \/>/);
+  const den = readFileSync(new URL("../src/components/sections/DragonDen.tsx", import.meta.url), "utf8");
+  assert.match(den, /No active reveal/);
+  assert.match(den, /Greet Rex/);
+  assert.doesNotMatch(den, /sessionStorage|localStorage|document\.cookie/);
+});

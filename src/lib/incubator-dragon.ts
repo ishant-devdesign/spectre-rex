@@ -248,6 +248,7 @@ export function animateIncubatorDragon(
   palette: DragonPalette,
   reduced: boolean,
   onReveal?: () => void,
+  idleOffsetMs = 0,
 ): () => void {
   let raf = 0,
     last = -100,
@@ -273,7 +274,7 @@ export function animateIncubatorDragon(
       onReveal?.();
     }
     if (now - last >= 100 && !document.hidden && visible) {
-      drawIncubatorDragon(canvas, elapsed, intro, palette, reduced);
+      drawIncubatorDragon(canvas, elapsed + (intro ? 0 : idleOffsetMs), intro, palette, reduced);
       last = now;
     }
     if (!reduced) raf = requestAnimationFrame(frame);

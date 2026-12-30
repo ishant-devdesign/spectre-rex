@@ -57,7 +57,16 @@ function crackColumns() {
   return map;
 }
 
-export function PixelEgg() {
+export interface PixelEggControl {
+  progress: number;
+  onPoke: () => void;
+  disabled: boolean;
+  status: string;
+  visualOnly?: boolean;
+  glow?: string;
+}
+
+export function PixelEgg({ control }: { control?: PixelEggControl } = {}) {
   const [pokes, setPokes] = useState(0);
   const eggRef = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
@@ -112,7 +121,8 @@ export function PixelEgg() {
   }, []);
 
   const poke = () => {
-    setPokes((value) => value + 1);
+    if (control) { if (control.disabled) return; control.onPoke(); }
+    else setPokes((value) => value + 1);
     const element = eggRef.current;
     if (!element || reduced) return;
     gsap.fromTo(
@@ -122,8 +132,8 @@ export function PixelEgg() {
     );
   };
 
-  const message = pokes === 0 ? null : MESSAGES[(pokes - 1) % MESSAGES.length];
-  const opened = Math.min(3, pokes);
+  const message = control ? control.status : pokes === 0 ? null : MESSAGES[(pokes - 1) % MESSAGES.length];
+  const opened = control ? Math.max(0, Math.min(3, Math.floor(control.progress * 4))) : Math.min(3, pokes);
 
   return (
     <div className="relative flex select-none flex-col items-center">
@@ -137,7 +147,7 @@ export function PixelEgg() {
         }}
       />
 
-      <div className="relative flex h-9 items-center">
+      {!control?.visualOnly && <div className="relative flex h-9 items-center">
         {message && (
           <span
             key={pokes}
@@ -146,17 +156,19 @@ export function PixelEgg() {
             {message}
           </span>
         )}
-      </div>
+      </div>}
 
       <button
         type="button"
         onClick={poke}
-        aria-label="A pixel egg. It does not respond to poking."
+        disabled={control?.disabled}
+        aria-label={control ? (control.disabled ? "Incubator egg, awaiting the next reveal" : "Tap the egg to reveal the next fragment") : "A pixel egg. It does not respond to poking."}
+        aria-hidden={control?.visualOnly || undefined}
         className="group relative cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-spectre/60"
       >
         <div
           ref={eggRef}
-          className="animate-egg grid [--egg-cell:8px] md:[--egg-cell:11px]"
+          className={`${control?.visualOnly ? "" : "animate-egg"} grid [--egg-cell:8px] md:[--egg-cell:11px]`}
           style={{
             gridTemplateColumns: `repeat(${COLS}, var(--egg-cell))`,
             gridAutoRows: "var(--egg-cell)",
@@ -173,6 +185,7 @@ export function PixelEgg() {
                   gridColumn: cell.col + 1,
                   gridRow: cell.row + 1,
                   animationDelay: lit ? `${cell.delay}s` : undefined,
+                  ...(lit && control?.glow ? { backgroundColor: control.glow, opacity: open ? 1 : .55 } : {}),
                 }}
                 className={
                   open
@@ -194,16 +207,16 @@ export function PixelEgg() {
         </div>
       </button>
 
-      <div className="relative mt-6 flex h-5 items-center gap-3">
+      {!control?.visualOnly && <div className="relative mt-6 flex h-5 items-center gap-3">
         <span className="font-pixel text-[10px] tracking-[0.34em] text-paper/35 uppercase">
-          Integrity {String(Math.max(0, 100 - opened * 17)).padStart(3, "0")}%
+          Integrity {String(control ? Math.round(Math.max(0,100-control.progress*100)) : Math.max(0, 100 - opened * 17)).padStart(3, "0")}%
         </span>
-        {pokes > 0 && (
+        {!control && pokes > 0 && (
           <span className="font-pixel text-[10px] tracking-[0.34em] text-spectre/70 uppercase">
             Pokes {String(pokes).padStart(2, "0")}
           </span>
         )}
-      </div>
+      </div>}
     </div>
   );
 }

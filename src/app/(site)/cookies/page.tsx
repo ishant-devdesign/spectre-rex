@@ -67,6 +67,9 @@ export default async function CookiesPage() {
                     <li>
                       <code className="font-pixel text-[12px]">_ga, _ga_*</code> — GA4, up to 1 year; deleted on withdrawal of analytics consent
                     </li>
+                    <li>With analytics enabled, we measure successful contact form submissions and clicks on studio email links,
+                      using categories only, not your name, email address, subject, message, or the destination email.</li>
+                    <li>We may recognise predefined public campaign tags on a landing page; raw query strings are not sent.</li>
                     <li>We do not use ad cookies, marketing cookies, or third-party trackers beyond GA4.</li>
                   </ul>
                 </div>

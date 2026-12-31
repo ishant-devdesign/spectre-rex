@@ -96,6 +96,7 @@ export function Footer({ settings }: { settings: SiteSettings }) {
                     <li key={link.label}>
                       <TransitionLink
                         href={link.href}
+                        data-analytics-contact={col.title === "CONNECT" ? "footer" : undefined}
                         className="group inline-flex items-center gap-1.5 text-[14.5px] font-medium text-paper/60 transition-colors duration-300 hover:text-paper"
                       >
                         {link.label}

@@ -25,6 +25,7 @@ function browserTracker() {
   tracker = createAnalyticsTracker(GA_ID, {
     origin: w.location.origin,
     referrer: document.referrer,
+    landingSearch: () => w.location.search,
     title: () => document.title,
     prepareQueue() {
       w.dataLayer ??= [];
@@ -59,6 +60,15 @@ function readConsent(): boolean {
   } catch {
     return false;
   }
+}
+
+/** Called only by the contact form after a successful non-honeypot response. */
+export function trackAcceptedContact(channel: unknown) {
+  // If analytics is not ready, skip measurement; never load it from a submission.
+  // A tracking failure must not turn a delivered message into a visible form error.
+  try {
+    if (readConsent()) tracker?.trackContactLead(channel, window.location.pathname);
+  } catch {}
 }
 
 /** Basic Consent Mode v2, mounted only by the public-site layout. */
@@ -105,8 +115,22 @@ export function GoogleAnalytics() {
     window.addEventListener("pageshow", pageRestored);
     window.addEventListener("srx:consent", consentChanged);
     window.addEventListener("storage", storageChanged);
+    // Delegation catches keyboard and pointer activation once, including nested
+    // icons within links. Only explicitly marked mail links count as contact intent.
+    const contactClicked = (event: MouseEvent) => {
+      if (!event.isTrusted || event.defaultPrevented || event.button !== 0 || !readConsent()) return;
+      const anchor = event.target instanceof Element
+        ? event.target.closest<HTMLAnchorElement>("a[data-analytics-contact]")
+        : null;
+      if (!anchor?.getAttribute("href")?.startsWith("mailto:")) return;
+      try {
+        current.trackContactClick(anchor.dataset.analyticsContact, window.location.pathname);
+      } catch {}
+    };
+    document.addEventListener("click", contactClicked);
     window.addEventListener("popstate", historyChanged);
     return () => {
+      document.removeEventListener("click", contactClicked);
       window.removeEventListener("srx:consent", consentChanged);
       window.removeEventListener("storage", storageChanged);
       window.removeEventListener("popstate", historyChanged);

@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { ArrowRight, Check, Loader2, TriangleAlert } from "lucide-react";
+import { trackAcceptedContact } from "@/components/seo/GoogleAnalytics";
 
 type Status = "idle" | "sending" | "sent" | "error";
 
@@ -19,11 +20,14 @@ const LABEL =
 export function ContactForm({ fallback }: { fallback: string }) {
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState<string | null>(null);
+  const submitting = useRef(false);
   const [channel, setChannel] = useState<string>("general");
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (status === "sending") return;
+    // Synchronous lock also blocks duplicate submits before React paints.
+    if (submitting.current || status === "sent") return;
+    submitting.current = true;
 
     const form = event.currentTarget;
     const data = new FormData(form);
@@ -48,10 +52,16 @@ export function ContactForm({ fallback }: { fallback: string }) {
         error?: string;
       };
 
-      if (!response.ok || !body.ok) {
+      if (!response.ok || body.ok !== true) {
         setError(body.error ?? "Something went wrong on our end.");
         setStatus("error");
+        submitting.current = false;
         return;
+      }
+      // The API also returns ok for a populated honeypot to hide bot
+      // rejection, but in that case nothing was delivered. Never count it.
+      if (String(data.get("company") ?? "").trim() === "") {
+        trackAcceptedContact(data.get("channel"));
       }
       form.reset();
       setChannel("general");
@@ -59,6 +69,7 @@ export function ContactForm({ fallback }: { fallback: string }) {
     } catch {
       setError("We could not reach the studio. Check your connection.");
       setStatus("error");
+      submitting.current = false;
     }
   }
 
@@ -77,7 +88,7 @@ export function ContactForm({ fallback }: { fallback: string }) {
         </p>
         <button
           type="button"
-          onClick={() => setStatus("idle")}
+          onClick={() => { submitting.current = false; setStatus("idle"); }}
           className="mt-8 font-pixel text-[10px] tracking-[0.3em] text-spectre uppercase transition-colors hover:text-paper"
         >
           Send another
@@ -182,7 +193,7 @@ export function ContactForm({ fallback }: { fallback: string }) {
           <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-spectre" />
           <span>
             {error} You can always reach us at{" "}
-            <a href={`mailto:${fallback}`} className="text-spectre underline">
+            <a href={`mailto:${fallback}`} data-analytics-contact="contact_fallback" className="text-spectre underline">
               {fallback}
             </a>
             .

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { ContactPlacement } from "@/lib/analytics/tracking";
 import { ArrowRight } from "lucide-react";
 import { Magnetic } from "@/components/motion/Magnetic";
 import { TransitionLink } from "@/components/transition/TransitionLink";
@@ -14,6 +15,7 @@ export function Button({
   className = "",
   arrow = true,
   external = false,
+  analyticsContact,
 }: {
   href: string;
   children: ReactNode;
@@ -21,6 +23,7 @@ export function Button({
   className?: string;
   arrow?: boolean;
   external?: boolean;
+  analyticsContact?: ContactPlacement;
 }) {
   const variants: Record<string, string> = {
     /* paper pill on night sections */
@@ -37,6 +40,7 @@ export function Button({
     <Magnetic className={`inline-block ${className}`}>
       <TransitionLink
         href={href}
+        data-analytics-contact={analyticsContact}
         {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
         className={`group relative inline-flex items-center gap-3 px-7 py-4 font-body text-[15px] font-semibold tracking-[-0.01em] transition-colors duration-300 ${variants[variant]}`}
       >

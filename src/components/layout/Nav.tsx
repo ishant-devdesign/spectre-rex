@@ -314,6 +314,7 @@ export function Nav({ generalEmail }: { generalEmail: string }) {
             </span>
             <a
               href={`mailto:${generalEmail}`}
+              data-analytics-contact="navigation"
               className="font-pixel text-[10px] tracking-[0.3em] text-spectre uppercase"
             >
               {generalEmail}

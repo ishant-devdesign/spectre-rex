@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { ContactPlacement } from "@/lib/analytics/tracking";
 import { ArrowUpRight } from "lucide-react";
 import { TransitionLink } from "@/components/transition/TransitionLink";
 
@@ -25,6 +26,7 @@ export function ListRow({
   description,
   breakTitle = false,
   ariaLabel,
+  analyticsContact,
 }: {
   /** omit for a non-interactive row */
   href?: string;
@@ -34,6 +36,7 @@ export function ListRow({
   description?: ReactNode;
   breakTitle?: boolean;
   ariaLabel?: string;
+  analyticsContact?: ContactPlacement;
 }) {
   const interactive = Boolean(href);
 
@@ -90,14 +93,14 @@ export function ListRow({
 
   if (external) {
     return (
-      <a href={href} aria-label={ariaLabel} className={className}>
+      <a href={href} aria-label={ariaLabel} data-analytics-contact={analyticsContact} className={className}>
         {body}
       </a>
     );
   }
 
   return (
-    <TransitionLink href={href} aria-label={ariaLabel} className={className}>
+    <TransitionLink href={href} aria-label={ariaLabel} data-analytics-contact={analyticsContact} className={className}>
       {body}
     </TransitionLink>
   );

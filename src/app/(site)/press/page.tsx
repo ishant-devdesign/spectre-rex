@@ -169,7 +169,7 @@ export default async function PressPage() {
               <Download className="h-4 w-4" />
               Download all (ZIP)
             </Button>
-            <Button href={`mailto:${PRESS_EMAIL}`} variant="outline-dark" external>
+            <Button href={`mailto:${PRESS_EMAIL}`} analyticsContact="press" variant="outline-dark" external>
               <Mail className="h-4 w-4" />
               {PRESS_EMAIL}
             </Button>
@@ -432,7 +432,7 @@ export default async function PressPage() {
             </p>
           </Reveal>
           <Reveal delay={0.2} className="mt-10 flex flex-wrap gap-4">
-            <Button href={`mailto:${PRESS_EMAIL}`} variant="light" external>
+            <Button href={`mailto:${PRESS_EMAIL}`} analyticsContact="press" variant="light" external>
               Email the studio
             </Button>
             <Button href="/contact" variant="outline-dark">

@@ -89,7 +89,7 @@ export function CookieConsent() {
             </h3>
             <p className="mt-3 max-w-[65ch] text-[14.5px] leading-relaxed text-paper/60">
               Necessary cookies keep the site and admin login working. Analytics (GA4) helps us see
-              what’s being read. You can’t turn off necessary — there’s no zero-cookie option — but
+              what’s being read and how visitors reach the studio. You can’t turn off necessary — there’s no zero-cookie option — but
               you can choose whether analytics runs.
             </p>
 
@@ -115,7 +115,7 @@ export function CookieConsent() {
                       Analytics — GA4
                     </p>
                     <p className="mt-1 text-[13px] leading-relaxed text-paper/45">
-                      {`ID ${GA_ID} — page views, no ads.`}
+                      {`ID ${GA_ID} — page views and contact activity, no ads.`}
                     </p>
                   </div>
                   <input

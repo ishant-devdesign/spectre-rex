@@ -44,7 +44,7 @@ export default async function ContactPage() {
             </Reveal>
             <Reveal delay={1.05} scroll={false}>
               <div className="md:flex md:justify-end">
-                <Button href={`mailto:${settings.generalEmail}`} variant="light">
+                <Button href={`mailto:${settings.generalEmail}`} variant="light" analyticsContact="contact_hero">
                   Talk to the dragon
                 </Button>
               </div>
@@ -75,6 +75,7 @@ export default async function ContactPage() {
             <Reveal key={c.label} delay={i * 0.07} y={26}>
               <ListRow
                 href={`mailto:${c.email}`}
+                analyticsContact="contact_channel"
                 external
                 ariaLabel={`Email ${c.label.toLowerCase()} — ${c.email}`}
                 breakTitle

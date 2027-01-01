@@ -28,7 +28,7 @@ export default async function SettingsPage() {
         <div role="status" className="mt-8 border border-amber-300/50 bg-amber-300/5 p-4 text-sm leading-relaxed text-amber-200">
           <p className="font-semibold">{data.state === "migration-required" ? "Database migration required" : "Settings storage unavailable"}</p>
           <p className="mt-1">{data.state === "migration-required"
-            ? "Run supabase/site-settings.sql in the Supabase SQL editor and reload this page. The site is using its built-in public defaults; saving is unavailable until the migration is complete."
+            ? "Apply supabase/site-settings.sql if the base table is missing, then supabase/site-settings-threads.sql in the Supabase SQL editor and reload. Existing public settings remain available where readable; saving is disabled until the migration is complete."
             : "Check the database connection and reload this page. The public site still has safe defaults; saving is unavailable."}</p>
         </div>
       )}

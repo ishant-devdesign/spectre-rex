@@ -24,7 +24,7 @@ export async function saveSiteSettings(input: unknown): Promise<SaveSettingsResu
   const current = await readSiteSettingsForAdmin();
   if (current.state !== "ready") {
     return { ok: false, message: current.state === "migration-required"
-      ? "Site settings migration required. Run supabase/site-settings.sql and reload."
+      ? "Site settings migration required. Apply supabase/site-settings.sql if needed, then supabase/site-settings-threads.sql, and reload."
       : "Settings storage is unavailable. No changes were saved." };
   }
 

@@ -11,7 +11,7 @@ export interface SiteSettings {
   businessEmail: string;
   instagramUrl: string;
   youtubeUrl: string;
-  xUrl: string;
+  threadsUrl: string;
   linkedinUrl: string;
 }
 
@@ -27,7 +27,7 @@ export const DEFAULT_SITE_SETTINGS: Readonly<SiteSettings> = Object.freeze({
   businessEmail: "work@spectrerex.com",
   instagramUrl: "",
   youtubeUrl: "",
-  xUrl: "",
+  threadsUrl: "",
   linkedinUrl: "",
 });
 
@@ -36,8 +36,8 @@ const keys = Object.keys(DEFAULT_SITE_SETTINGS) as SiteSettingKey[];
 const EMAIL_KEYS = ["generalEmail", "supportEmail", "pressEmail", "businessEmail"] as const;
 export const SOCIAL_FIELDS = [
   { key: "instagramUrl", name: "Instagram", label: "IG", hosts: ["instagram.com", "www.instagram.com"] },
+  { key: "threadsUrl", name: "Threads", label: "TH", hosts: ["threads.com", "www.threads.com", "threads.net", "www.threads.net"] },
   { key: "youtubeUrl", name: "YouTube", label: "YT", hosts: ["youtube.com", "www.youtube.com"] },
-  { key: "xUrl", name: "X", label: "X", hosts: ["x.com", "www.x.com", "twitter.com", "www.twitter.com"] },
   { key: "linkedinUrl", name: "LinkedIn", label: "in", hosts: ["linkedin.com", "www.linkedin.com"] },
 ] as const;
 
@@ -52,6 +52,30 @@ function secureUrl(value: string): URL | null {
   } catch {
     return null;
   }
+}
+
+type SocialField = (typeof SOCIAL_FIELDS)[number];
+
+function validSocialUrl(field: SocialField, value: string): boolean {
+  const url = secureUrl(value);
+  if (!url || !(field.hosts as readonly string[]).includes(url.hostname) ||
+    url.pathname === "/" || url.search || url.hash) return false;
+  // Threads is new: accept its canonical /@handle profile route (both
+  // platform-owned domains). Do not accept posts or a generic platform home.
+  if (field.key === "threadsUrl") return /^\/@[a-zA-Z0-9._]+\/?$/.test(url.pathname);
+  return true;
+}
+
+/** The only public source of social links. No defaults, placeholders or
+ * legacy X data; an invalid value never reaches a rendered href or sameAs. */
+export function configuredSocialProfiles(settings: SiteSettings) {
+  return SOCIAL_FIELDS.flatMap((field) => {
+    const raw = settings[field.key];
+    const url = typeof raw === "string" ? raw.trim() : "";
+    return url && validSocialUrl(field, url)
+      ? [{ key: field.key, name: field.name, label: field.label, url }]
+      : [];
+  });
 }
 
 export function validShareImage(value: string): boolean {
@@ -100,8 +124,7 @@ export function validateSiteSettings(input: unknown): { settings: SiteSettings; 
   for (const field of SOCIAL_FIELDS) {
     const value = settings[field.key];
     if (!value) continue;
-    const url = secureUrl(value);
-    if (!url || !(field.hosts as readonly string[]).includes(url.hostname) || url.pathname === "/" || url.search || url.hash) {
+    if (!validSocialUrl(field, value)) {
       errors[field.key] = `Enter a clean HTTPS ${field.name} profile/channel URL, or leave blank.`;
     }
   }

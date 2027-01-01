@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  DEFAULT_SITE_SETTINGS as defaults, validateSiteSettings, safeSiteSettings,
+  DEFAULT_SITE_SETTINGS as defaults, validateSiteSettings, safeSiteSettings, configuredSocialProfiles, SOCIAL_FIELDS,
 } from "../src/lib/site-settings-model.ts";
 import { entryMetadata, publicDefaultMetadata } from "../src/lib/seo.ts";
 
@@ -22,7 +22,7 @@ test("valid public values normalize whitespace; toggle takes an actual boolean",
   const result = validateSiteSettings({ ...defaults, showSignalDates: true, seoTitle: "  A title  ",
     shareImage: "https://cdn.example.com/share.webp", generalEmail: "studio@spectrerex.com",
     instagramUrl: "https://www.instagram.com/spectrerex", youtubeUrl: "https://www.youtube.com/@spectrerex",
-    linkedinUrl: "https://www.linkedin.com/company/spectrerex", xUrl: "https://x.com/spectrerex" });
+    linkedinUrl: "https://www.linkedin.com/company/fixture-studio", threadsUrl: "https://www.threads.com/@fixture_studio" });
   assert.equal(result.ok, true);
   assert.equal(result.settings.showSignalDates, true);
   assert.equal(result.settings.seoTitle, "A title");
@@ -81,4 +81,60 @@ test("migration creates exactly one id and prevents direct public client access"
   assert.match(sql, /revoke all on table public\.site_settings from PUBLIC, anon, authenticated/i);
   assert.match(sql, /on conflict \(id\) do nothing/i);
   assert.doesNotMatch(sql, /analytics|service_role|password|api_key/i);
+});
+
+test("social fields are optional, platform-specific, and exclude historical X", () => {
+  assert.deepEqual(SOCIAL_FIELDS.map(f=>f.key), ["instagramUrl","threadsUrl","youtubeUrl","linkedinUrl"]);
+  assert.equal(defaults.threadsUrl, "");
+  assert.deepEqual(configuredSocialProfiles(defaults), []);
+  const valid={...defaults,threadsUrl:" https://www.threads.com/@fixture_studio/ ", instagramUrl:"https://instagram.com/fixture_studio"};
+  assert.equal(validateSiteSettings(valid).ok,true);
+  assert.deepEqual(configuredSocialProfiles(valid).map(p=>p.url),["https://instagram.com/fixture_studio","https://www.threads.com/@fixture_studio/"]);
+  assert.equal(validateSiteSettings({...defaults,xUrl:"https://x.com/legacy-fixture"}).ok,false);
+  for (const threadsUrl of ["https://threads.com/","http://threads.com/@fixture","https://threads.com.evil.example/@fixture","https://threads.com/@fixture/post/abc","https://threads.com/@fixture?foo=bar","https://threads.com/@fixture#frag","https://user:pass@threads.net/@fixture"]) {
+    assert.ok(validateSiteSettings({...defaults,threadsUrl}).errors.threadsUrl, threadsUrl);
+  }
+  assert.equal(validateSiteSettings({...defaults,threadsUrl:"https://www.threads.net/@legit_fixture"}).ok,true);
+});
+
+test("public projection never publishes invalid or legacy X data even from a persisted record", () => {
+  const row={...defaults,instagramUrl:"https://www.instagram.com/fixture_studio",threadsUrl:"https://bogus.example/@fixture",youtubeUrl:"https://www.youtube.com/@fixture_studio",linkedinUrl:"",xUrl:"https://x.com/legacy-fixture"};
+  const safe=safeSiteSettings(row);
+  assert.equal(Object.hasOwn(safe,"xUrl"),false);
+  assert.equal(safe.threadsUrl,"");
+  assert.deepEqual(configuredSocialProfiles(safe).map(f=>f.name),["Instagram","YouTube"]);
+  assert.deepEqual(configuredSocialProfiles(row).map(f=>f.name),["Instagram","YouTube"]);
+  assert.equal(validateSiteSettings({...defaults,threadsUrl:""}).ok,true);
+});
+
+test("Threads migration is additive and does not repurpose or alter legacy X data", () => {
+  const sql=readFileSync(new URL("../supabase/site-settings-threads.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"").trim();
+  assert.match(sql,/^begin;\s*alter table public\.site_settings\s+add column if not exists threads_url text not null default ''\s+check \(char_length\(threads_url\) <= 2048\);\s*commit;$/i);
+  assert.doesNotMatch(sql,/drop|rename|update|delete|truncate|x_url|revoke|grant/i);
+  const schema=readFileSync(new URL("../src/db/schema.ts",import.meta.url),"utf8");
+  assert.match(schema,/xUrl: text\("x_url"\)\.notNull\(\)\.default\(""\)/);
+  assert.match(schema,/threadsUrl: text\("threads_url"\)\.notNull\(\)\.default\(""\)/);
+  const read=readFileSync(new URL("../src/lib/site-settings.ts",import.meta.url),"utf8");
+  assert.doesNotMatch(read,/siteSettings\.xUrl/);
+  assert.match(read,/readWithoutThreads/);
+  assert.match(read,/site-settings-v2-threads/);
+  const action=readFileSync(new URL("../src/app/(admin)/admin/settings/actions.ts",import.meta.url),"utf8");
+  assert.match(action,/assertAdmin\(\)/);
+  assert.match(action,/\.set\(\{ \.\.\.parsed\.settings, updatedAt:/);
+  assert.doesNotMatch(action,/xUrl|x_url/);
+});
+
+test("footer and Organization identity use the same configured-only helper", () => {
+  for(const path of ["../src/components/layout/Footer.tsx","../src/components/seo/StructuredData.tsx"]){
+    const source=readFileSync(new URL(path,import.meta.url),"utf8");
+    assert.match(source,/configuredSocialProfiles\(settings\)/);
+    assert.doesNotMatch(source,/coming soon|https:\/\/(?:www\.)?(?:instagram|threads|youtube|linkedin|x)\./i);
+  }
+  const footer=readFileSync(new URL("../src/components/layout/Footer.tsx",import.meta.url),"utf8");
+  assert.match(footer,/socials\.length > 0/);
+  assert.match(footer,/href=\{s\.url\}/);
+  assert.match(footer,/rel="noopener noreferrer"/);
+  const admin=readFileSync(new URL("../src/components/admin/SiteSettingsForm.tsx",import.meta.url),"utf8");
+  assert.match(admin,/SOCIAL_FIELDS\.map/);
+  assert.doesNotMatch(admin,/coming soon|xUrl|x_url/i);
 });

@@ -22,7 +22,7 @@ const columns = {
   businessEmail: siteSettings.businessEmail,
   instagramUrl: siteSettings.instagramUrl,
   youtubeUrl: siteSettings.youtubeUrl,
-  xUrl: siteSettings.xUrl,
+  threadsUrl: siteSettings.threadsUrl,
   linkedinUrl: siteSettings.linkedinUrl,
 };
 
@@ -30,6 +30,27 @@ async function readRow() {
   const [row] = await getDb().select(columns).from(siteSettings).where(eq(siteSettings.id, 1)).limit(1);
   if (!row) throw new Error("SITE_SETTINGS_ROW_MISSING");
   return safeSiteSettings(row);
+}
+
+// Selecting only legacy public fields preserves configured social links before
+// the additive Threads migration. Deliberately never select the old X field.
+async function readWithoutThreads() {
+  const { threadsUrl: _threads, ...legacyColumns } = columns;
+  void _threads;
+  const [row] = await getDb().select(legacyColumns).from(siteSettings).where(eq(siteSettings.id, 1)).limit(1);
+  if (!row) throw new Error("SITE_SETTINGS_ROW_MISSING");
+  return safeSiteSettings({ ...row, threadsUrl: "" });
+}
+
+function isUndefinedColumn(error: unknown): boolean {
+  let cause = error;
+  for (let i = 0; i < 4; i++) {
+    if (!cause || typeof cause !== "object") return false;
+    const value = cause as { code?: string; cause?: unknown };
+    if (value.code === "42703") return true;
+    cause = value.cause;
+  }
+  return false;
 }
 
 function failureState(error: unknown): "migration-required" | "unavailable" {
@@ -47,11 +68,14 @@ export async function readSiteSettingsForAdmin(): Promise<SettingsRead> {
   try {
     return { state: "ready", settings: await readRow() };
   } catch (error) {
+    if (isUndefinedColumn(error)) {
+      try { return { state: "migration-required", settings: await readWithoutThreads() }; } catch { /* other legacy column/table missing */ }
+    }
     return { state: failureState(error), settings: { ...DEFAULT_SITE_SETTINGS } };
   }
 }
 
-const readCached = unstable_cache(readRow, ["site-settings-v1"], { tags: [SITE_SETTINGS_TAG], revalidate: 300 });
+const readCached = unstable_cache(readRow, ["site-settings-v2-threads"], { tags: [SITE_SETTINGS_TAG], revalidate: 300 });
 
 /** Defaults preserve current public site if the schema or DB is not ready.
  * Request memoization avoids duplicate reads across metadata/layout/page.
@@ -59,7 +83,10 @@ const readCached = unstable_cache(readRow, ["site-settings-v1"], { tags: [SITE_S
 export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
   try {
     return await readCached();
-  } catch {
+  } catch (error) {
+    if (isUndefinedColumn(error)) {
+      try { return await readWithoutThreads(); } catch { /* fall back to safe defaults */ }
+    }
     return { ...DEFAULT_SITE_SETTINGS };
   }
 });

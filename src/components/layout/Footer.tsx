@@ -8,7 +8,7 @@ import { PixelTag } from "@/components/ui/chrome";
 import { LogoMark } from "@/components/svg/LogoMark";
 import { DragonMark } from "@/components/svg/DragonMark";
 import { publicContacts } from "@/data/content";
-import { SOCIAL_FIELDS, type SiteSettings } from "@/lib/site-settings-model";
+import { configuredSocialProfiles, type SiteSettings } from "@/lib/site-settings-model";
 import { openCookieSettings } from "@/components/ui/CookieConsent";
 
 const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
@@ -32,6 +32,7 @@ const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
 ];
 
 export function Footer({ settings }: { settings: SiteSettings }) {
+  const socials = configuredSocialProfiles(settings);
   const columns = [...COLUMNS, { title: "CONNECT", links: publicContacts(settings).map((c) => ({ label: c.label.charAt(0) + c.label.slice(1).toLowerCase(), href: `mailto:${c.email}` })) }];
   return (
     <footer className="relative overflow-hidden bg-night text-paper">
@@ -68,21 +69,21 @@ export function Footer({ settings }: { settings: SiteSettings }) {
               <p className="mt-6 max-w-xs text-[15px] leading-relaxed text-paper/55">
                 {settings.footerTagline}
               </p>
-              <div className="mt-8 flex gap-2.5">
-                {SOCIAL_FIELDS.map((s) => (
+              {socials.length > 0 && <div className="mt-8 flex gap-2.5" aria-label="Social profiles">
+                {socials.map((s) => (
                   <a
                     key={s.label}
-                    href={settings[s.key] || "#"}
-                    aria-label={settings[s.key] ? s.name : `${s.name} — coming soon`}
-                    title={settings[s.key] ? s.name : "Coming soon"}
-                    target={settings[s.key] ? "_blank" : undefined}
-                    rel={settings[s.key] ? "noopener noreferrer" : undefined}
+                    href={s.url}
+                    aria-label={s.name}
+                    title={s.name}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="grid h-10 w-10 place-items-center border border-paper/20 font-pixel text-[11px] tracking-[0.08em] text-paper/70 transition-colors duration-300 hover:border-spectre hover:bg-spectre hover:text-night"
                   >
                     {s.label}
                   </a>
                 ))}
-              </div>
+              </div>}
             </div>
 
             {columns.map((col) => (

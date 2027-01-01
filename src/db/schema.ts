@@ -90,7 +90,9 @@ export const siteSettings = pgTable("site_settings", {
   businessEmail: text("business_email").notNull(),
   instagramUrl: text("instagram_url").notNull().default(""),
   youtubeUrl: text("youtube_url").notNull().default(""),
+  // Historical column retained; never read or updated by current public/admin settings.
   xUrl: text("x_url").notNull().default(""),
+  threadsUrl: text("threads_url").notNull().default(""),
   linkedinUrl: text("linkedin_url").notNull().default(""),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

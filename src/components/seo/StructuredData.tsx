@@ -6,7 +6,7 @@ import {
   SITE_URL,
 } from "@/lib/seo";
 import type { PublicEntry } from "@/lib/entries";
-import { SOCIAL_FIELDS, type SiteSettings } from "@/lib/site-settings-model";
+import { configuredSocialProfiles, type SiteSettings } from "@/lib/site-settings-model";
 
 function JsonLd({ value }: { value: object }) {
   return (
@@ -19,7 +19,7 @@ function JsonLd({ value }: { value: object }) {
 
 /** Public studio identity, rendered only in the marketing layout. */
 export function StructuredData({ settings }: { settings: SiteSettings }) {
-  const socialUrls = SOCIAL_FIELDS.map((field) => settings[field.key]).filter(Boolean);
+  const socialUrls = configuredSocialProfiles(settings).map((profile) => profile.url);
   const organization = {
     "@context": "https://schema.org",
     "@type": "Organization",

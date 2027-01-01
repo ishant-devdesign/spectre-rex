@@ -121,7 +121,7 @@ export function SiteSettingsForm({ initial, writable }: { initial: SiteSettings;
 
         <section className="border border-paper/12 bg-white/[0.02] p-5 md:p-7">
           <h2 className="flex items-center gap-3 font-display text-lg font-bold"><Share2 className="h-4 w-4 text-spectre" /> Social profiles</h2>
-          <p className="mt-2 text-xs leading-relaxed text-paper/50">Optional: add your verified public studio profiles. Blank links remain marked as coming soon.</p>
+          <p className="mt-2 text-xs leading-relaxed text-paper/50">Optional: add your verified public studio profiles. Only configured valid URLs appear in the footer and organization metadata; leave any field blank to hide it.</p>
           <div className="mt-6 grid gap-6 sm:grid-cols-2">
             {SOCIAL_FIELDS.map((social) => <div className="min-w-0" key={social.key}>{renderField(social.key, social.name, `Full HTTPS ${social.name} profile URL.`, { type: "url", optional: true })}</div>)}
           </div>

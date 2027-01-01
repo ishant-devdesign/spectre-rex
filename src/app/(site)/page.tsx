@@ -110,7 +110,7 @@ export default async function HomePage() {
             <Reveal delay={1.15} scroll={false} className="max-w-xl">
               <p className="text-base leading-relaxed text-paper/65 md:text-lg">
                 Spectre Rex Studios is an independent game development and
-                creative studio in Gurugram, India. We build games, game art,
+                creative studio in Gurugram (Gurgaon), India. We build games, game art,
                 interfaces and web experiences — bold ideas, built pixel by pixel.
               </p>
             </Reveal>

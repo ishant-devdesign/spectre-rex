@@ -12,7 +12,7 @@ The studio's public positioning is an independent game development and creative 
 
 ## Improve non-branded search discovery
 
-- Prioritize precise search intent: independent game development studio in India, game development studio in Gurugram/Gurgaon, game art and creative direction, and game UI/UX or web experience development. These are target themes, not verified high-volume keywords. Use Search Console actual queries to refine them.
+- Keep one primary intent per page: home for independent game studio in India; Studio for game development studio/company in Gurugram/Gurgaon and Delhi NCR (the actual studio location); Projects for original concepts and work in development; Contact for qualified local and wider collaboration inquiries. Signals answer individual educational questions and selected prototype, vertical-slice, game UI and art articles link contextually to the existing Studio page. These are target themes, not verified search volume or ranking claims. Use Search Console actual queries to refine them.
 - Publish useful, original devlogs, concept breakdowns and real production milestones with meaningful titles, imagery, context, and links to related pages. Expand project entries using genuine material; do not present concepts as shipped titles or invent clients.
 - Establish verified studio profiles and relevant inbound links (studio partners, real game development communities, official social profiles, portfolio links). Add actual social profiles to Organization schema only when public and confirmed.
 - Track indexed pages and non-branded impressions/clicks alongside opted-in GA4 organic sessions, and review trends over multiple weeks. Avoid promising ranking positions or buying questionable backlinks.
@@ -23,7 +23,7 @@ Run `npm ci`, `npm run typecheck`, `npm run build` and `node --experimental-stri
 
 ## Editorial publication dates and sitemap refresh
 
-Public Signal/project mutations invalidate the homepage, corresponding archive, affected old/new article URL(s) and `/sitemap.xml`. Draft-only changes do not affect public caching. The sitemap continues to have a one-hour fallback and returns a non-cacheable 503 when a configured database is temporarily unavailable.
+Public Signal/project mutations invalidate the homepage, corresponding archive, affected old/new article URL(s) and `/sitemap.xml`. Draft-only changes do not affect public caching. The sitemap is generated from a lightweight query of current published slugs and modification times, with no public caching. This keeps it consistent with dynamic article and archive routes even when publication changes bypass the Next admin invalidation path. It returns a non-cacheable 503 when a configured database is temporarily unavailable. Detail pages distinguish a missing/unpublished row (404) from a configured database failure (server error), and request-memoize the lookup for metadata and body.
 
 New Signals record the studio's **Asia/Kolkata** calendar day at their first publication, as `published_on` and a `DD.MM.YY` display label. Edits, unpublishing and republishing do not overwrite a recorded first date. Existing public articles missing the original date are not automatically dated based on a subsequent edit. Legacy draft records with evidence of a prior publication are also left undated rather than guessed.
 

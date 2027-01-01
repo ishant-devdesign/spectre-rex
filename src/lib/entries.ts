@@ -1,3 +1,6 @@
+import { cache } from "react";
+import { readPublishedDetail } from "@/lib/published-read";
+import type { SitemapEntry } from "@/lib/public-sitemap";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { projects, signals } from "@/db/schema";
@@ -97,31 +100,43 @@ export async function listPublished(
   }
 }
 
-export async function getPublishedBySlug(
+/** Cheap URL inventory uses the exact same published predicate as the
+ * archive and detail queries, without loading rich content/blocks. */
+export async function listPublishedRoutes(): Promise<SitemapEntry[]> {
+  if (!process.env.DATABASE_URL) return [];
+  const db = getDb();
+  const [projectRows, signalRows] = await Promise.all([
+    db.select({ slug: projects.slug, updatedAt: projects.updatedAt })
+      .from(projects).where(eq(projects.status, "published")),
+    db.select({ slug: signals.slug, updatedAt: signals.updatedAt })
+      .from(signals).where(eq(signals.status, "published")),
+  ]);
+  return [
+    ...projectRows.map((row) => ({ ...row, kind: "project" as const })),
+    ...signalRows.map((row) => ({ ...row, kind: "signal" as const })),
+  ];
+}
+
+/** Metadata and the page share the same per-request lookup. Missing or
+ * unpublished rows remain 404s, but an actual DB error is not a false 404. */
+export const getPublishedBySlug = cache(async (
   kind: EntryKind,
   slug: string,
-): Promise<PublicEntry | null> {
-  try {
-    const db = getDb();
-    if (kind === "signal") {
-      const [row] = await db
-        .select()
-        .from(signals)
-        .where(and(eq(signals.slug, slug), eq(signals.status, "published")));
-      if (!row) return null;
-      return fromSignal(row);
-    }
+): Promise<PublicEntry | null> => readPublishedDetail(Boolean(process.env.DATABASE_URL), async () => {
+  const db = getDb();
+  if (kind === "signal") {
     const [row] = await db
       .select()
-      .from(projects)
-      .where(and(eq(projects.slug, slug), eq(projects.status, "published")));
-    if (!row) return null;
-    return fromProject(row);
-  } catch (error) {
-    console.error(`[entries] get ${kind}/${slug} failed:`, error);
-    return null;
+      .from(signals)
+      .where(and(eq(signals.slug, slug), eq(signals.status, "published")));
+    return row ? fromSignal(row) : null;
   }
-}
+  const [row] = await db
+    .select()
+    .from(projects)
+    .where(and(eq(projects.slug, slug), eq(projects.status, "published")));
+  return row ? fromProject(row) : null;
+}));
 
 export function neighbours(entries: PublicEntry[], slug: string) {
   const index = entries.findIndex((entry) => entry.slug === slug);

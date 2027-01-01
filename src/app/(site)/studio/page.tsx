@@ -12,9 +12,9 @@ import { teamHeading } from "@/lib/team-model";
 import { TransitionLink } from "@/components/transition/TransitionLink";
 
 export const metadata: Metadata = {
-  title: "Game Development and Creative Services in Gurugram",
+  title: "Game Development Studio in Gurgaon (Gurugram)",
   description:
-    "Meet the independent team in Gurugram (Gurgaon), India. Explore game development, game art and creative direction, UI/UX and web development services.",
+    "Independent game development studio in Gurugram (Gurgaon), Delhi NCR. Game prototypes, gameplay systems, game art, UI/UX and creative web development.",
   alternates: { canonical: "/studio" },
 };
 
@@ -51,7 +51,7 @@ export default async function StudioPage() {
             <Reveal delay={0.9} scroll={false}>
               <p className="max-w-xl text-base leading-relaxed text-paper/65 md:text-lg">
                 We’re Spectre Rex — an independent game development studio in
-                Gurugram (Gurgaon), India. We build original games, game art
+                Gurugram (Gurgaon), in Delhi NCR, India. We build original games, game art
                 and interactive digital experiences, and work with collaborators
                 across game development, art direction and web projects.
                 Founded in 2026, we’re a small team with a fondness for the strange.
@@ -91,20 +91,24 @@ export default async function StudioPage() {
             />
             <div className="mt-12 grid gap-8 md:grid-cols-2">
               <Reveal>
-                <p className="text-[16px] leading-relaxed text-ink/60">
-                  <strong className="font-semibold text-ink">Game development and art direction.</strong>{" "}
+                <div className="text-[16px] leading-relaxed text-ink/60">
+                  <h2 className="inline font-semibold text-ink">Game development and art direction.</h2>{" "}
+                  <p className="inline">
                   From game prototypes and gameplay systems to visual identity,
                   game art and key art, we work across code and creative direction.
                   Every project starts with a question nobody asked.
-                </p>
+                  </p>
+                </div>
               </Reveal>
               <Reveal delay={0.12}>
-                <p className="text-[16px] leading-relaxed text-ink/60">
-                  <strong className="font-semibold text-ink">UI/UX and web development.</strong>{" "}
+                <div className="text-[16px] leading-relaxed text-ink/60">
+                  <h2 className="inline font-semibold text-ink">Game UI/UX and web development.</h2>{" "}
+                  <p className="inline">
                   We design game interfaces, HUDs and menus, as well as
                   responsive websites, frontend systems and interactive digital
                   experiences. No filler — just sharp craft and deliberate details.
-                </p>
+                  </p>
+                </div>
               </Reveal>
             </div>
 

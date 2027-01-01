@@ -14,7 +14,7 @@ import { DragonMark } from "@/components/svg/DragonMark";
 export const metadata: Metadata = {
   title: "Contact — Game Development, Art & Web Projects",
   description:
-    "Contact our independent creative studio in Gurugram, India, for game development, game art and creative direction, UI/UX or web development enquiries.",
+    "Contact our independent creative studio in Gurugram (Gurgaon), Delhi NCR, India, for game development, game art and creative direction, UI/UX or web development enquiries.",
   alternates: { canonical: "/contact" },
 };
 

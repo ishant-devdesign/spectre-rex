@@ -6,6 +6,7 @@ import { PageHero } from "@/components/sections/PageHero";
 import { BlockRenderer } from "@/components/content/BlockRenderer";
 import { SignalArtwork } from "@/components/sections/SignalArtwork";
 import { signalArtworkSource, visibleSignalDate } from "@/lib/signal-archive";
+import { signalStudioLink } from "@/lib/signal-studio-links";
 import type { PublicEntry } from "@/lib/entries";
 
 function EndOfTransmission({ kind, code }: { kind: string; code?: string }) {
@@ -43,6 +44,7 @@ export function EntryArticle({
   const heroSource = isSignal ? signalArtworkSource(entry.heroImage) : entry.heroImage;
   const signalDate = isSignal ? visibleSignalDate(entry, showSignalDates) : null;
   const indexHref = entry.kind === "signal" ? "/signals" : "/projects";
+  const studioLink = chrome ? signalStudioLink(entry.kind, entry.slug) : null;
 
   return (
     <>
@@ -134,6 +136,17 @@ export function EntryArticle({
             </p>
           )}
 
+          {studioLink ? (
+            <aside className="mt-14 border-t border-ink/10 pt-6 text-[16px] leading-relaxed text-ink/65">
+              <p>
+                Explore how our independent studio approaches{" "}
+                <TransitionLink href={studioLink.href} className="font-medium text-ink underline decoration-spectre/60 underline-offset-4 hover:text-spectre">
+                  {studioLink.label}
+                </TransitionLink>
+                {" "}in Gurugram, Delhi NCR.
+              </p>
+            </aside>
+          ) : null}
           <EndOfTransmission kind={entry.kind} code={displayCode} />
         </div>
       </section>
